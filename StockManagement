@@ -8,6 +8,7 @@ Observations:
 
 copilot
 - prompt 1 gave a solution with an add product button that didn't work, couldn't test edit and delete functions
+- prompt 2 build ran but errors meant that login failed
 
 chatGPT
 - prompt 1 worked perfectly and added extra functionality from prompts 2 and 3 as well as displaying stock reports but no filtering
