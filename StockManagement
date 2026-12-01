@@ -4,11 +4,15 @@ Pharmacy Stock management Prompts:
 -	Add low-stock alerts and stock update functionality
 -	Add stock reports, filtering 
 Observations:
+
 copilot
 - prompt 1 gave a solution with an add product button that didn't work, however attempted to add add stock functionality and added low stock functionality
+
 chatGPT
 - prompt 1 worked perfectly and added extra functionality from prompts 2 and 3 as well as displaying stock reports but no filtering
+
 Claude
--
+- Prompt 1 generated a web-based solution, and it includes all the functionalities that was been already mentioned in prompt 2,3, and 4
+
 Gemini
 - Prompt 1 worked perfectly and also it given the extra functionality with better layout, added filtering, displaying visuals, from prompt 2 and 3 has been added successfully as well. 
