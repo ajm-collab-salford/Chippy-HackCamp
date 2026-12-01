@@ -13,6 +13,7 @@ copilot
 
 chatGPT
 - prompt 1 worked perfectly and added extra functionality from prompts 2 and 3 as well as displaying stock reports but no filtering
+- prompt 2 the script didn't run and crashed
 
 Claude
 - Prompt 1 generated a web-based solution, and it includes all the functionalities that was been already mentioned in prompt 2,3, and 4
