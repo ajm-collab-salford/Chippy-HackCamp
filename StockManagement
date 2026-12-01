@@ -23,3 +23,4 @@ Claude
 Gemini
 - Prompt 1 worked perfectly and also it given the extra functionality with better layout, added filtering, displaying visuals, from prompt 2 and 3 has been added successfully as well. 
 - for the adding user login system, program has been crashed with no layout.
+- it added the analytics dashboard but removed the original CSS styling and professional layout, significantly reducing the application's visual quality
