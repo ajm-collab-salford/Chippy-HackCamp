@@ -1,6 +1,6 @@
 Pharmacy Stock management Prompts:
--	Create a stock management application with a dashboard and product inventory
--	Add functionality to add, edit, delete and search products, including stock quantities 
+-Create a stock management application with a dashboard and product inventory. Add functionality to add, edit, 
+delete and search products, including stock quantities.
 -	Add low-stock alerts and stock update functionality
 -	Add stock reports, filtering 
 Observations:
