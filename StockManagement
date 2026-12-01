@@ -7,7 +7,7 @@ delete and search products, including stock quantities.
 Observations:
 
 copilot
-- prompt 1 gave a solution with an add product button that didn't work, however attempted to add add stock functionality and added low stock functionality
+- prompt 1 gave a solution with an add product button that didn't work, couldn't test edit and delete functions
 
 chatGPT
 - prompt 1 worked perfectly and added extra functionality from prompts 2 and 3 as well as displaying stock reports but no filtering
