@@ -16,6 +16,8 @@ Gemini
 Claude
 - Prompt 1 gave a fully functioning system with a good UI and the additional functionality to switch between celsius and farenheit
 - Prompt 2 gave a fully functioning system which had an easy to view UI however still only limited to 8 days
+- Prompt 3 gave a fully functioning system allowing for views of 10 additional cities
+
 
 ChatGPT
 - prompt 1 outcomes was better with UI, good features. 
