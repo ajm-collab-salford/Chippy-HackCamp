@@ -9,6 +9,9 @@ Copilot
 - - on the 1st prompt it works based on the requirement,  where it can add the expenses to track, edit and delete. layout was better. 
 Gemini
 - Propmt 1 was working successfully it included functionality and good visual and layout 
+- prompt 2 worked perfectly with great visuals
+- prompt 3 worked perfectly with great visuals
+- prompt 4 continued great visuals but lacked sample data and some functionality, didn't let user add expenses
 
 Claude
 Prompt 1 have successfully created the tracker, and allows users to track their expenses, can add, and delete as well.
