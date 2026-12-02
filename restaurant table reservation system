@@ -15,6 +15,7 @@ Claude
 prompt 1 worked perfectly and gave the expected output
 prompt 2 was successful and it gave extra features for timing, prevented duplicasy in booking.
 prompt 3 was successful and gave the desired output with extra features like walk-in booking option for the admin and shows which reservation was added by the staff
+prompt 4 was successful and delivered the desired output without any errors.
 
 Gemini
 - Prompt 1 worked succesfully and the design looked professional, it included different functions 
