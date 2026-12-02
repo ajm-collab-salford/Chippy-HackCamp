@@ -11,6 +11,7 @@ copilot
 - prompt 1 gave a solution that worked but had a very simple and unappealing UI
 - prompt 2 build ran successfully but UI was very simple and plain only adding 1-2 colours
 - prompt 3 provided graphs and charts but they were far too big and looked very basic
+- prompt 4 adds some new colour but still looks very basic however is fully functional
 
 chatGPT
 - prompt 1 worked perfectly and added extra functionality from prompts 2 and 3 as well as displaying stock reports but no filtering
