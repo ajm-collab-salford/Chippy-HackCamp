@@ -10,6 +10,8 @@ Copilot
 - built a system according to criteria but had a minor logical fault allowing a party of 10 to book a 2 seat table
 
 Claude
+prompt 1 worked perfectly and gave the expected output
+prompt 2 was successful and it gave extra features for timing, prevented duplicasy in booking.
 
 Gemini
 - Prompt 1 worked succesfully and the design looked professional, it included different functions 
