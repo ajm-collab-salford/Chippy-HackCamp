@@ -10,8 +10,9 @@ Copilot
 - Prompt 2 it provided few details of the weather, but without layout and information 
 
 Gemini
+- Prompt 1 
+- Prompt 2 expands the weather forecast, with fully functionable features, allowing users to hover the each day forecast.
 
-Prompt 2 expands the weather forecast, with fully functionable features, allowing users to hover the each day forecast.
 Claude
 - Prompt 1 gave a fully functioning system with a good UI and the additional functionality to switch between celsius and farenheit
 - Prompt 2 gave a fully functioning system which had an easy to view UI however still only limited to 8 days
