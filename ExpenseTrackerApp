@@ -15,6 +15,9 @@ Gemini
 
 Claude
 Prompt 1 have successfully created the tracker, and allows users to track their expenses, can add, and delete as well.
+Prompt 2 also worked, it allows users to edit monthly budget and gives the accessible functionality for adding the expenses.
+Prompt 3 gives goood overviw of graphics and displays the amount of money have been spent.
+Prompt 4 allows user to downlaod their whole report from the end of the website. 
 
 ChatGPT
 prompt 1 worked successfuly and delivered all the expected outputs according to the prompt
