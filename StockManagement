@@ -20,7 +20,8 @@ chatGPT
 Claude
 - Prompt 1 generated a web-based solution, and it includes all the functionalities that was been already mentioned in prompt 2,3, and 4
 - Prompt 2 worked successfully and created an interactive login system, where users can create an account and login. 
-- Prompt 3 removed the login system and successfulyy created the analytics tab with charts.
+- Prompt 3 successfulyy created the analytics tab with charts.
+- Prompt 4 generated an accessible and functionable tab for sales to add and interact wth it.
 
 Gemini
 - Prompt 1 worked perfectly and also it given the extra functionality with better layout, added filtering, displaying visuals, from prompt 2 and 3 has been added successfully as well. 
