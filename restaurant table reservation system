@@ -16,6 +16,7 @@ prompt 2 was successful and it gave extra features for timing, prevented duplica
 Gemini
 - Prompt 1 worked succesfully and the design looked professional, it included different functions 
 - Prompt 2 failed it was not working, the CSS crashed and the layout was broken 
+- Prompt 3 was not working, the CSS crashed and layout was broken same as prompt 2
 
 ChatGPT
 Prompt 1 have created the table reservation application, however, the buttons didn't work, so can't reserve any table only can see the timing and other filters for the booking
