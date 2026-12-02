@@ -2,7 +2,7 @@ Stock management Prompts:
 1. Create a stock management application with a dashboard and product inventory. Add functionality to add, edit, 
 delete and search products, including stock quantities.
 2. Add a user login system
-3. Remove the login system and instead add a charts and analytics dashboard
+3. Add a charts and analytics dashboard on a seperate tab
 4. add filtering 
 
 Observations:
