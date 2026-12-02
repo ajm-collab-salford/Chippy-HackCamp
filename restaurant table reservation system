@@ -8,6 +8,7 @@ Observations
 Copilot
 - Copilot successfully built a system fulfilling criteria 
 - built a system according to criteria but had a minor logical fault allowing a party of 10 to book a 2 seat table
+- built a functioning system but removed additional functionality of number of seats per table and altered UI massively
 
 Claude
 prompt 1 worked perfectly and gave the expected output
