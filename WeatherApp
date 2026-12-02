@@ -14,6 +14,8 @@ Copilot
 Gemini
 - Prompt 1 gave me the simplier version with less interactivity.
 - Prompt 2 expands the weather forecast, with fully functionable features, allowing users to hover the each day forecast.
+- Prompt 3 gave a fully functionble weather where user can select cities.
+- Prompt 4 gave the same reponse as prompt 3 gave, fully accessible and functionable. It is interactive.
 
 Claude
 - Prompt 1 gave a fully functioning system with a good UI and the additional functionality to switch between celsius and farenheit
