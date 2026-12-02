@@ -6,7 +6,11 @@ Prompts
 Observations
 
 Copilot
-- - on the 1st prompt it works based on the requirement,  where it can add the expenses to track, edit and delete. layout was better. 
+- on the 1st prompt it works based on the requirement,  where it can add the expenses to track, edit and delete. layout was better. 
+- prompt 2 has worked succuessfully with all the included features. 
+- prompt 3 worked based on the requirement but analytics wise it's not as expected. 
+- prompt 4 continues with better version of adding function but as usual the layout not as expected.  
+
 Gemini
 - Propmt 1 was working successfully it included functionality and good visual and layout 
 - prompt 2 worked perfectly with great visuals
