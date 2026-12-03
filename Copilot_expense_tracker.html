@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Expense Tracker Pro</title>
+
+  <link rel="stylesheet" href="style.css">
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+
+<div class="container">
+
+  <h1>Expense Tracker Pro</h1>
+
+  <section class="card">
+    <h2>Budget Management</h2>
+
+    <form id="budgetForm">
+      <input type="number" id="budgetAmount" placeholder="Budget Amount" required>
+
+      <select id="budgetCategory">
+        <option value="Overall">Overall</option>
+        <option>Food</option>
+        <option>Transport</option>
+        <option>Shopping</option>
+        <option>Bills</option>
+        <option>Entertainment</option>
+        <option>Other</option>
+      </select>
+
+      <button type="submit">Save Budget</button>
+    </form>
+
+    <div id="budgetContainer"></div>
+
+  </section>
+
+  <section class="card">
+
+    <h2>Add Expense</h2>
+
+    <form id="expenseForm">
+
+      <input type="text" id="name" placeholder="Expense Name" required>
+
+      <input type="number" id="amount" placeholder="Amount" required>
+
+      <input type="date" id="date" required>
+
+      <select id="category">
+        <option>Food</option>
+        <option>Transport</option>
+        <option>Shopping</option>
+        <option>Bills</option>
+        <option>Entertainment</option>
+        <option>Other</option>
+      </select>
+
+      <button type="submit">Add Expense</button>
+
+    </form>
+
+  </section>
+
+  <section class="card">
+
+    <h2>Recurring Expenses</h2>
+
+    <form id="recurringForm">
+
+      <input type="text"
+             id="recurringName"
+             placeholder="Recurring Name"
+             required>
+
+      <input type="number"
+             id="recurringAmount"
+             placeholder="Amount"
+             required>
+
+      <select id="recurringCategory">
+        <option>Rent</option>
+        <option>Bills</option>
+        <option>Subscription</option>
+        <option>Insurance</option>
+        <option>Other</option>
+      </select>
+
+      <button>Add Recurring</button>
+
+    </form>
+
+    <table>
+      <thead>
+      <tr>
+        <th>Name</th>
+        <th>Amount</th>
+        <th>Category</th>
+        <th>Action</th>
+      </tr>
+      </thead>
+
+      <tbody id="recurringTable"></tbody>
+    </table>
+
+  </section>
+
+  <section class="card">
+
+    <h2>Monthly Report Download</h2>
+
+    <input type="month" id="reportMonth">
+
+    <button onclick="downloadReport()">
+      Download CSV Report
+    </button>
+
+  </section>
+
+  <section class="analytics">
+
+    <div class="analytics-card">
+      <h3>Total Spending</h3>
+      <p id="totalExpenses">£0.00</p>
+    </div>
+
+    <div class="analytics-card">
+      <h3>Highest Category</h3>
+      <p id="highestCategory">None</p>
+    </div>
+
+    <div class="analytics-card">
+      <h3>Trend</h3>
+      <p id="spendingTrend">N/A</p>
+    </div>
+
+  </section>
+
+  <canvas id="categoryChart"></canvas>
+  <canvas id="monthlyChart"></canvas>
+
+  <h2>Expenses</h2>
+
+  <table>
+
+    <thead>
+    <tr>
+      <th>Name</th>
+      <th>Amount</th>
+      <th>Date</th>
+      <th>Category</th>
+      <th>Action</th>
+    </tr>
+    </thead>
+
+    <tbody id="expenseTable"></tbody>
+
+  </table>
+
+</div>
+
+<script src="script.js"></script>
+
+</body>
+</html>
