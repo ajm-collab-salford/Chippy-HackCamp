@@ -1,0 +1,1042 @@
+<!-- ... existing code ... -->
+            <!-- Navigation Links -->
+            <nav class="hidden md:flex items-center space-x-1 lg:space-x-2">
+                <button @click="activeTab = 'book'" :class="{'bg-stone-800 text-amber-500': activeTab === 'book', 'text-stone-300 hover:text-white hover:bg-stone-800/50': activeTab !== 'book'}" class="px-4 py-2 rounded-lg text-sm font-medium transition flex items-center gap-2">
+                    <i data-lucide="utensils" class="w-4 h-4"></i> Reserve Table
+                </button>
+                <button @click="activeTab = 'menu'" :class="{'bg-stone-800 text-amber-500': activeTab === 'menu', 'text-stone-300 hover:text-white hover:bg-stone-800/50': activeTab !== 'menu'}" class="px-4 py-2 rounded-lg text-sm font-medium transition flex items-center gap-2 relative">
+                    <i data-lucide="book-open-check" class="w-4 h-4"></i> Menu Preview
+                    <span x-show="preOrders.length > 0" class="bg-amber-500 text-stone-950 text-[10px] font-bold px-1.5 py-0.5 rounded-full" x-text="preOrders.reduce((a, b) => a + b.qty, 0)"></span>
+                </button>
+                <button @click="activeTab = 'waitlist'" :class="{'bg-stone-800 text-amber-500': activeTab === 'waitlist', 'text-stone-300 hover:text-white hover:bg-stone-800/50': activeTab !== 'waitlist'}" class="px-4 py-2 rounded-lg text-sm font-medium transition flex items-center gap-2 relative">
+                    <i data-lucide="clock" class="w-4 h-4"></i> Waitlist
+                    <span x-show="activeWaitlist.length > 0" class="bg-amber-500 text-stone-950 text-[10px] font-bold px-1.5 py-0.5 rounded-full" x-text="activeWaitlist.length"></span>
+                </button>
+                <button @click="activeTab = 'lookup'" :class="{'bg-stone-800 text-amber-500': activeTab === 'lookup', 'text-stone-300 hover:text-white hover:bg-stone-800/50': activeTab !== 'lookup'}" class="px-4 py-2 rounded-lg text-sm font-medium transition flex items-center gap-2">
+                    <i data-lucide="search" class="w-4 h-4"></i> Find Reservation
+                </button>
+                <button @click="activeTab = 'floorplan'" :class="{'bg-stone-800 text-amber-500': activeTab === 'floorplan', 'text-stone-300 hover:text-white hover:bg-stone-800/50': activeTab !== 'floorplan'}" class="px-4 py-2 rounded-lg text-sm font-medium transition flex items-center gap-2">
+                    <i data-lucide="layout-grid" class="w-4 h-4"></i> Floor Layout
+                </button>
+                <button @click="activeTab = 'admin'" :class="{'bg-stone-800 text-amber-500': activeTab === 'admin', 'text-stone-300 hover:text-white hover:bg-stone-800/50': activeTab !== 'admin'}" class="px-4 py-2 rounded-lg text-sm font-medium transition flex items-center gap-2 border border-stone-700/60 ml-2">
+                    <i data-lucide="shield-check" class="w-4 h-4"></i> Staff Portal
+                </button>
+            </nav>
+
+            <!-- Mobile Menu Toggle -->
+            <div class="md:hidden">
+                <button @click="mobileMenuOpen = !mobileMenuOpen" class="p-2 text-stone-400 hover:text-white focus:outline-none">
+                    <i data-lucide="menu" x-show="!mobileMenuOpen" class="w-6 h-6"></i>
+                    <i data-lucide="x" x-show="mobileMenuOpen" class="w-6 h-6" x-cloak></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Mobile Menu Dropdown -->
+        <div x-show="mobileMenuOpen" x-transition x-cloak class="md:hidden bg-stone-900 border-b border-stone-800 px-4 pt-2 pb-4 space-y-2">
+            <button @click="activeTab = 'book'; mobileMenuOpen = false" class="w-full text-left px-3 py-2 rounded-md text-base font-medium text-stone-200 hover:bg-stone-800 flex items-center gap-3">
+                <i data-lucide="utensils" class="w-5 h-5 text-amber-500"></i> Reserve Table
+            </button>
+            <button @click="activeTab = 'menu'; mobileMenuOpen = false" class="w-full text-left px-3 py-2 rounded-md text-base font-medium text-stone-200 hover:bg-stone-800 flex items-center gap-3">
+                <i data-lucide="book-open-check" class="w-5 h-5 text-amber-500"></i> Menu Preview
+            </button>
+            <button @click="activeTab = 'waitlist'; mobileMenuOpen = false" class="w-full text-left px-3 py-2 rounded-md text-base font-medium text-stone-200 hover:bg-stone-800 flex items-center gap-3">
+                <i data-lucide="clock" class="w-5 h-5 text-amber-500"></i> Join Waitlist
+            </button>
+            <button @click="activeTab = 'lookup'; mobileMenuOpen = false" class="w-full text-left px-3 py-2 rounded-md text-base font-medium text-stone-200 hover:bg-stone-800 flex items-center gap-3">
+                <i data-lucide="search" class="w-5 h-5 text-amber-500"></i> Find Reservation
+            </button>
+            <button @click="activeTab = 'floorplan'; mobileMenuOpen = false" class="w-full text-left px-3 py-2 rounded-md text-base font-medium text-stone-200 hover:bg-stone-800 flex items-center gap-3">
+                <i data-lucide="layout-grid" class="w-5 h-5 text-amber-500"></i> Floor Layout
+            </button>
+            <button @click="activeTab = 'admin'; mobileMenuOpen = false" class="w-full text-left px-3 py-2 rounded-md text-base font-medium text-amber-400 hover:bg-stone-800 flex items-center gap-3">
+                <i data-lucide="shield-check" class="w-5 h-5 text-amber-500"></i> Staff Portal
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+        <!-- NEW TAB: MENU PREVIEW & ESTIMATED SPEND CALCULATOR -->
+        <section x-show="activeTab === 'menu'" class="space-y-8" x-cloak>
+            <!-- Banner Header -->
+            <div class="glass-panel p-6 sm:p-8 rounded-2xl flex flex-col md:flex-row justify-between items-start md:items-center gap-6 border-l-4 border-amber-500">
+                <div class="space-y-1">
+                    <span class="text-xs text-amber-500 font-semibold uppercase tracking-widest block">Culinary Offerings</span>
+                    <h2 class="font-serif text-3xl font-bold text-white">Culinary Menu Preview</h2>
+                    <p class="text-stone-400 text-xs sm:text-sm max-w-2xl">
+                        Explore our handcrafted dishes, filter by dietary preferences, and pre-calculate your estimated dining spend before booking your table.
+                    </p>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-3">
+                    <button @click="activeTab = 'book'" class="bg-gradient-to-r from-amber-600 to-amber-500 hover:from-amber-500 hover:to-amber-400 text-stone-950 font-bold px-6 py-3 rounded-xl shadow-lg transition flex items-center gap-2 text-xs sm:text-sm">
+                        <i data-lucide="utensils" class="w-4 h-4"></i> Reserve Table For This Meal
+                    </button>
+                </div>
+            </div>
+
+            <!-- Filters & Search Bar -->
+            <div class="glass-panel p-4 rounded-2xl space-y-4">
+                <div class="flex flex-col lg:flex-row justify-between items-stretch lg:items-center gap-4">
+                    <!-- Category Tabs -->
+                    <div class="flex items-center gap-1.5 overflow-x-auto pb-1 lg:pb-0 scrollbar-none">
+                        <template x-for="cat in menuCategories" :key="cat.id">
+                            <button @click="selectedMenuCategory = cat.id"
+                                    :class="selectedMenuCategory === cat.id ? 'bg-amber-500 text-stone-950 font-bold' : 'bg-stone-900 text-stone-300 hover:bg-stone-800 border border-stone-800'"
+                                    class="px-3.5 py-2 rounded-xl text-xs whitespace-nowrap transition flex items-center gap-1.5">
+                                <span x-text="cat.name"></span>
+                                <span class="opacity-75 text-[10px]" x-text="`(${getCategoryCount(cat.id)})`"></span>
+                            </button>
+                        </template>
+                    </div>
+
+                    <!-- Search Input -->
+                    <div class="relative min-w-[240px]">
+                        <i data-lucide="search" class="w-4 h-4 text-stone-500 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                        <input type="text" x-model="menuSearch" placeholder="Search dish, ingredients..." class="w-full bg-stone-900 border border-stone-800 rounded-xl pl-9 pr-4 py-2.5 text-xs text-stone-200 focus:outline-none focus:border-amber-500">
+                    </div>
+                </div>
+
+                <!-- Dietary Badges Filter Bar -->
+                <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-stone-800/60 text-xs">
+                    <span class="text-stone-400 text-[11px] font-semibold mr-1">Filter Dietary:</span>
+                    <button @click="selectedDietaryFilter = 'all'" :class="selectedDietaryFilter === 'all' ? 'bg-amber-500/20 text-amber-400 border-amber-500/40' : 'bg-stone-900 text-stone-400 border-stone-800'" class="px-2.5 py-1 rounded-lg border text-[11px] font-medium transition">All Items</button>
+                    <button @click="selectedDietaryFilter = 'V'" :class="selectedDietaryFilter === 'V' ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/40' : 'bg-stone-900 text-stone-400 border-stone-800'" class="px-2.5 py-1 rounded-lg border text-[11px] font-medium transition">🌱 Vegetarian (V)</button>
+                    <button @click="selectedDietaryFilter = 'VG'" :class="selectedDietaryFilter === 'VG' ? 'bg-green-500/20 text-green-400 border-green-500/40' : 'bg-stone-900 text-stone-400 border-stone-800'" class="px-2.5 py-1 rounded-lg border text-[11px] font-medium transition">🌿 Vegan (VG)</button>
+                    <button @click="selectedDietaryFilter = 'GF'" :class="selectedDietaryFilter === 'GF' ? 'bg-amber-500/20 text-amber-400 border-amber-500/40' : 'bg-stone-900 text-stone-400 border-stone-800'" class="px-2.5 py-1 rounded-lg border text-[11px] font-medium transition">🌾 Gluten-Free (GF)</button>
+                    <button @click="selectedDietaryFilter = 'NF'" :class="selectedDietaryFilter === 'NF' ? 'bg-teal-500/20 text-teal-400 border-teal-500/40' : 'bg-stone-900 text-stone-400 border-stone-800'" class="px-2.5 py-1 rounded-lg border text-[11px] font-medium transition">🥜 Nut-Free (NF)</button>
+                </div>
+            </div>
+
+            <!-- Main Layout: Grid of Menu Items + Pre-Order Summary Sidebar -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                <!-- Menu Items Grid -->
+                <div class="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-6">
+                    <template x-for="item in filteredMenuItems" :key="item.id">
+                        <div class="glass-panel rounded-2xl overflow-hidden border border-stone-800/80 hover:border-amber-500/30 transition flex flex-col justify-between group">
+                            <div>
+                                <!-- Image with Badges -->
+                                <div class="relative h-44 overflow-hidden bg-stone-900">
+                                    <img :src="item.image" :alt="item.name" class="w-full h-full object-cover group-hover:scale-105 transition duration-500" onerror="this.src='https://placehold.co/600x400/27272a/f59e0b?text=Savory+Dish'">
+                                    <div class="absolute top-3 right-3 flex flex-wrap gap-1">
+                                        <template x-for="tag in item.dietary" :key="tag">
+                                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold shadow-md"
+                                                  :class="{
+                                                    'bg-emerald-950/90 text-emerald-400 border border-emerald-700': tag === 'V',
+                                                    'bg-green-950/90 text-green-300 border border-green-700': tag === 'VG',
+                                                    'bg-amber-950/90 text-amber-300 border border-amber-700': tag === 'GF',
+                                                    'bg-teal-950/90 text-teal-300 border border-teal-700': tag === 'NF',
+                                                    'bg-rose-950/90 text-rose-300 border border-rose-700': tag === 'Spicy'
+                                                  }"
+                                                  x-text="tag"></span>
+                                        </template>
+                                    </div>
+                                    <div x-show="!item.available" class="absolute inset-0 bg-stone-950/80 backdrop-blur-sm flex items-center justify-center">
+                                        <span class="px-3 py-1 rounded-full bg-rose-950 border border-rose-700 text-rose-400 font-bold text-xs uppercase tracking-wider">Currently Sold Out</span>
+                                    </div>
+                                </div>
+
+                                <!-- Body -->
+                                <div class="p-5 space-y-2">
+                                    <div class="flex justify-between items-start gap-2">
+                                        <h3 class="font-serif text-lg font-bold text-white group-hover:text-amber-400 transition" x-text="item.name"></h3>
+                                        <span class="font-bold text-amber-500 text-lg" x-text="`$${item.price.toFixed(2)}`"></span>
+                                    </div>
+                                    <p class="text-xs text-stone-400 line-clamp-2" x-text="item.description"></p>
+                                    <div class="text-[11px] text-stone-500 flex items-center gap-3 pt-1">
+                                        <span x-text="`${item.calories} kcal`"></span>
+                                        <span>•</span>
+                                        <span class="capitalize text-stone-400" x-text="item.category"></span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Card Footer Action -->
+                            <div class="p-5 pt-0 border-t border-stone-800/40 flex items-center justify-between mt-3">
+                                <button @click="toggleFavorite(item.id)" class="text-stone-500 hover:text-rose-400 transition text-xs flex items-center gap-1">
+                                    <i data-lucide="heart" class="w-4 h-4" :class="{'fill-rose-500 text-rose-500': favorites.includes(item.id)}"></i>
+                                    <span x-text="favorites.includes(item.id) ? 'Saved' : 'Save'"></span>
+                                </button>
+
+                                <div x-show="item.available">
+                                    <template x-if="getPreOrderQty(item.id) === 0">
+                                        <button @click="addPreOrder(item)" class="px-3.5 py-1.5 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 border border-amber-500/30 text-xs font-semibold transition flex items-center gap-1.5">
+                                            <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add to Pre-Order
+                                        </button>
+                                    </template>
+                                    <template x-if="getPreOrderQty(item.id) > 0">
+                                        <div class="flex items-center space-x-2 bg-stone-900 border border-stone-700 rounded-xl p-1">
+                                            <button @click="changePreOrderQty(item.id, -1)" class="w-6 h-6 rounded bg-stone-800 text-stone-300 font-bold hover:bg-stone-700 flex items-center justify-center text-xs">-</button>
+                                            <span class="text-xs font-bold text-amber-400 px-1" x-text="getPreOrderQty(item.id)"></span>
+                                            <button @click="changePreOrderQty(item.id, 1)" class="w-6 h-6 rounded bg-stone-800 text-stone-300 font-bold hover:bg-stone-700 flex items-center justify-center text-xs">+</button>
+                                        </div>
+                                    </template>
+                                </div>
+                            </div>
+                        </div>
+                    </template>
+
+                    <div x-show="filteredMenuItems.length === 0" class="col-span-full text-center py-12 glass-panel rounded-2xl space-y-3">
+                        <i data-lucide="utensils-crossed" class="w-10 h-10 text-stone-600 mx-auto"></i>
+                        <p class="text-stone-400 text-sm">No menu items found matching your current filter criteria.</p>
+                        <button @click="menuSearch = ''; selectedDietaryFilter = 'all'; selectedMenuCategory = 'all'" class="text-xs text-amber-400 underline">Reset menu filters</button>
+                    </div>
+                </div>
+
+                <!-- Pre-Order & Estimated Spend Sidebar -->
+                <div class="lg:col-span-4 space-y-6">
+                    <div class="glass-panel p-6 rounded-2xl border-2 border-amber-500/30 space-y-5 sticky top-24">
+                        <div class="flex justify-between items-center border-b border-stone-800 pb-4">
+                            <h3 class="font-serif font-bold text-white text-lg flex items-center gap-2">
+                                <i data-lucide="calculator" class="w-5 h-5 text-amber-500"></i> Estimated Meal Spend
+                            </h3>
+                            <button x-show="preOrders.length > 0" @click="clearPreOrders()" class="text-[10px] text-rose-400 hover:underline">Clear all</button>
+                        </div>
+
+                        <!-- Selected Items List -->
+                        <div class="space-y-3 max-h-[300px] overflow-y-auto pr-1">
+                            <template x-for="pItem in preOrders" :key="pItem.id">
+                                <div class="flex items-center justify-between text-xs bg-stone-900/80 p-2.5 rounded-xl border border-stone-800">
+                                    <div class="flex-grow pr-2">
+                                        <div class="font-semibold text-stone-200" x-text="pItem.name"></div>
+                                        <div class="text-[10px] text-stone-500" x-text="`$${pItem.price.toFixed(2)} each`"></div>
+                                    </div>
+                                    <div class="flex items-center gap-3">
+                                        <div class="flex items-center space-x-1 bg-stone-800 rounded-lg p-0.5">
+                                            <button @click="changePreOrderQty(pItem.id, -1)" class="w-5 h-5 rounded text-stone-300 font-bold hover:bg-stone-700 text-[10px]">-</button>
+                                            <span class="text-[11px] font-bold text-amber-400 px-1" x-text="pItem.qty"></span>
+                                            <button @click="changePreOrderQty(pItem.id, 1)" class="w-5 h-5 rounded text-stone-300 font-bold hover:bg-stone-700 text-[10px]">+</button>
+                                        </div>
+                                        <span class="font-bold text-stone-200 w-12 text-right" x-text="`$${(pItem.price * pItem.qty).toFixed(2)}`"></span>
+                                    </div>
+                                </div>
+                            </template>
+
+                            <template x-if="preOrders.length === 0">
+                                <div class="text-center py-8 text-stone-500 text-xs space-y-2">
+                                    <i data-lucide="shopping-bag" class="w-8 h-8 text-stone-700 mx-auto"></i>
+                                    <p>Your pre-selected dishes list is empty.</p>
+                                    <p class="text-[10px] text-stone-600">Add dishes above to estimate your total party cost!</p>
+                                </div>
+                            </template>
+                        </div>
+
+                        <!-- Price Breakdown -->
+                        <div class="border-t border-stone-800 pt-4 space-y-2 text-xs">
+                            <div class="flex justify-between text-stone-400">
+                                <span>Subtotal</span>
+                                <span class="font-mono text-stone-200" x-text="`$${calculatePreOrderSubtotal().toFixed(2)}`"></span>
+                            </div>
+                            <div class="flex justify-between text-stone-400">
+                                <span>Est. Tax & Service (10%)</span>
+                                <span class="font-mono text-stone-200" x-text="`$${(calculatePreOrderSubtotal() * 0.1).toFixed(2)}`"></span>
+                            </div>
+                            <div class="flex justify-between text-white font-bold text-base pt-2 border-t border-stone-800/80">
+                                <span>Total Estimated Spend</span>
+                                <span class="font-mono text-amber-400" x-text="`$${(calculatePreOrderSubtotal() * 1.1).toFixed(2)}`"></span>
+                            </div>
+
+                            <!-- Per-Person Breakdown based on party size -->
+                            <div class="bg-amber-950/30 border border-amber-500/20 p-3 rounded-xl mt-3 flex items-center justify-between text-xs">
+                                <span class="text-stone-300">Est. Cost Per Person (<span x-text="`${booking.guests} Guests`"></span>):</span>
+                                <span class="font-bold text-amber-400 font-mono" x-text="`$${((calculatePreOrderSubtotal() * 1.1) / (booking.guests || 1)).toFixed(2)}`"></span>
+                            </div>
+                        </div>
+
+                        <button @click="activeTab = 'book'; showToast('Proceeding to table booking with estimated menu selections', 'info')" class="w-full bg-gradient-to-r from-amber-600 to-amber-500 hover:from-amber-500 hover:to-amber-400 text-stone-950 font-bold py-3.5 rounded-xl shadow-lg transition flex items-center justify-center gap-2 text-sm">
+                            <i data-lucide="calendar" class="w-4 h-4"></i> Reserve Table For This Meal
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 1: RESERVATION WIZARD -->
+<!-- ... existing code ... -->
+                <!-- Step 2 Navigation Buttons -->
+                <div class="flex justify-between items-center pt-2">
+                    <button type="button" @click="currentStep = 1" class="px-6 py-3 rounded-xl border border-stone-700 text-stone-300 hover:bg-stone-800 transition font-medium flex items-center gap-2">
+                        <i data-lucide="arrow-left" class="w-4 h-4"></i> Back
+                    </button>
+                    <div class="flex items-center gap-3">
+                        <button type="button" @click="activeTab = 'waitlist'; waitlistForm.guests = booking.guests" class="px-4 py-3 rounded-xl border border-amber-500/40 text-amber-400 hover:bg-amber-500/10 transition text-sm font-medium flex items-center gap-2">
+                            <i data-lucide="user-plus" class="w-4 h-4"></i> Fully Booked? Join Waitlist
+                        </button>
+                        <button type="button" @click="validateStep2()" :disabled="!booking.tableId" class="bg-gradient-to-r from-amber-600 to-amber-500 hover:from-amber-500 hover:to-amber-400 disabled:opacity-50 disabled:cursor-not-allowed text-stone-950 font-bold px-8 py-3.5 rounded-xl shadow-lg transition flex items-center gap-2">
+                            Continue to Contact Info <i data-lucide="arrow-right" class="w-5 h-5"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+<!-- ... existing code ... -->
+        </section>
+
+        <!-- NEW TAB: JOIN WAITING LIST & LIVE QUEUE TRACKER -->
+        <section x-show="activeTab === 'waitlist'" class="space-y-8" x-cloak>
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                <!-- Left: Join Waitlist Form -->
+                <div class="lg:col-span-7 glass-panel p-6 sm:p-8 rounded-2xl shadow-2xl space-y-6">
+                    <div class="border-b border-stone-800 pb-4">
+                        <span class="text-xs text-amber-500 font-semibold uppercase tracking-widest block mb-1">Same-Day Walk-ins & Live Queue</span>
+                        <h2 class="font-serif text-2xl font-bold text-white flex items-center gap-2">
+                            <i data-lucide="user-plus" class="w-6 h-6 text-amber-500"></i> Join Live Waiting List
+                        </h2>
+                        <p class="text-xs text-stone-400 mt-1">No table ready right now? Add your party to our live queue and track your wait time in real-time.</p>
+                    </div>
+
+                    <!-- Dynamic Wait Time Live Estimate Banner -->
+                    <div class="bg-gradient-to-r from-amber-950/60 to-stone-900 border border-amber-500/30 rounded-xl p-4 flex items-center justify-between">
+                        <div class="flex items-center gap-3">
+                            <div class="p-3 bg-amber-500/20 text-amber-400 rounded-xl border border-amber-500/30">
+                                <i data-lucide="hourglass" class="w-6 h-6 animate-pulse"></i>
+                            </div>
+                            <div>
+                                <span class="text-[11px] text-stone-400 block uppercase tracking-wider font-medium">Est. Wait Time For Your Party</span>
+                                <span class="font-bold text-2xl text-amber-400" x-text="`~ ${calculateEstimatedWait(waitlistForm.guests, waitlistForm.preference)} Mins`"></span>
+                            </div>
+                        </div>
+                        <div class="text-right text-xs text-stone-400">
+                            <span class="block text-stone-300 font-semibold" x-text="`${activeWaitlist.length} Parties in Queue`"></span>
+                            <span class="text-[10px] text-stone-500" x-text="`Avg Turnover: ~45 mins`"></span>
+                        </div>
+                    </div>
+
+                    <!-- Waitlist Form -->
+                    <form @submit.prevent="submitWaitlist()" class="space-y-4">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-medium text-stone-300 mb-1.5">Full Name *</label>
+                                <input type="text" required x-model="waitlistForm.customerName" placeholder="Alex Morgan" class="w-full bg-stone-900 border border-stone-700 rounded-xl px-4 py-3 text-stone-100 focus:outline-none focus:border-amber-500 text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-stone-300 mb-1.5">Phone Number (for SMS Alert) *</label>
+                                <input type="tel" required x-model="waitlistForm.phone" placeholder="+1 (555) 123-4567" class="w-full bg-stone-900 border border-stone-700 rounded-xl px-4 py-3 text-stone-100 focus:outline-none focus:border-amber-500 text-sm">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <!-- Party Size Counter -->
+                            <div>
+                                <label class="block text-xs font-medium text-stone-300 mb-1.5">Party Size</label>
+                                <div class="flex items-center space-x-3 bg-stone-900 border border-stone-700 rounded-xl p-1.5">
+                                    <button type="button" @click="if (waitlistForm.guests > 1) waitlistForm.guests--" class="w-9 h-9 rounded-lg bg-stone-800 text-stone-200 font-bold text-base hover:bg-stone-700 transition">-</button>
+                                    <div class="flex-grow text-center font-bold text-stone-200 text-sm" x-text="`${waitlistForm.guests} Guests`"></div>
+                                    <button type="button" @click="if (waitlistForm.guests < 12) waitlistForm.guests++" class="w-9 h-9 rounded-lg bg-stone-800 text-stone-200 font-bold text-base hover:bg-stone-700 transition">+</button>
+                                </div>
+                            </div>
+
+                            <!-- Seating Area Preference -->
+                            <div>
+                                <label class="block text-xs font-medium text-stone-300 mb-1.5">Seating Preference</label>
+                                <select x-model="waitlistForm.preference" class="w-full bg-stone-900 border border-stone-700 rounded-xl px-4 py-3 text-stone-100 focus:outline-none focus:border-amber-500 text-sm">
+                                    <option value="any">First Available (Any Area)</option>
+                                    <option value="main">Main Dining Room</option>
+                                    <option value="window">Window Side</option>
+                                    <option value="vip">VIP Booth</option>
+                                    <option value="patio">Outdoor Patio</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-medium text-stone-300 mb-1.5">Notes or Special Requirements (Optional)</label>
+                            <input type="text" x-model="waitlistForm.notes" placeholder="High chair needed, wheelchair accessible..." class="w-full bg-stone-900 border border-stone-700 rounded-xl px-4 py-3 text-stone-100 focus:outline-none focus:border-amber-500 text-sm">
+                        </div>
+
+                        <button type="submit" class="w-full bg-gradient-to-r from-amber-600 to-amber-500 hover:from-amber-500 hover:to-amber-400 text-stone-950 font-bold py-3.5 rounded-xl shadow-lg shadow-amber-600/20 transition flex items-center justify-center gap-2">
+                            <i data-lucide="clock" class="w-5 h-5"></i> Join Waitlist Now
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Right: Active Waitlist Tracker / My Waitlist Ticket -->
+                <div class="lg:col-span-5 space-y-6">
+                    <!-- My Active Waitlist Ticket (if joined) -->
+                    <template x-if="myWaitlistTicket">
+                        <div class="glass-panel p-6 rounded-2xl border-2 border-amber-500/50 space-y-4 relative overflow-hidden shadow-2xl">
+                            <div class="flex justify-between items-start border-b border-stone-800 pb-3">
+                                <div>
+                                    <span class="text-[10px] uppercase font-bold text-amber-500 tracking-wider">Your Waitlist Pass</span>
+                                    <h3 class="font-mono text-2xl font-bold text-white" x-text="myWaitlistTicket.ticketNum"></h3>
+                                </div>
+                                <span class="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-950 border border-amber-800 text-amber-400"
+                                      x-text="myWaitlistTicket.status"></span>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-3 text-xs bg-stone-900/90 p-3.5 rounded-xl border border-stone-800">
+                                <div>
+                                    <span class="text-stone-500 block text-[10px]">Position in Line</span>
+                                    <span class="font-bold text-xl text-stone-100" x-text="`#${getWaitlistPosition(myWaitlistTicket.id)}`"></span>
+                                </div>
+                                <div>
+                                    <span class="text-stone-500 block text-[10px]">Estimated Wait</span>
+                                    <span class="font-bold text-xl text-amber-400" x-text="`~${calculateEstimatedWait(myWaitlistTicket.guests, myWaitlistTicket.preference, myWaitlistTicket.id)} mins`"></span>
+                                </div>
+                                <div>
+                                    <span class="text-stone-500 block text-[10px]">Guest Name</span>
+                                    <span class="font-semibold text-stone-300" x-text="myWaitlistTicket.customerName"></span>
+                                </div>
+                                <div>
+                                    <span class="text-stone-500 block text-[10px]">Party Size</span>
+                                    <span class="font-semibold text-stone-300" x-text="`${myWaitlistTicket.guests} Guests`"></span>
+                                </div>
+                            </div>
+
+                            <div class="flex items-center gap-2 text-xs text-stone-400 bg-stone-900/40 p-2.5 rounded-lg border border-stone-800/60">
+                                <i data-lucide="bell" class="w-4 h-4 text-amber-400 flex-shrink-0"></i>
+                                <span>We will send an SMS alert to <strong class="text-stone-200" x-text="myWaitlistTicket.phone"></strong> when your table is ready.</span>
+                            </div>
+
+                            <button @click="cancelWaitlistEntry(myWaitlistTicket.id)" class="w-full py-2.5 rounded-xl bg-rose-950/80 hover:bg-rose-900 border border-rose-800/60 text-rose-300 text-xs font-semibold transition flex items-center justify-center gap-1.5">
+                                <i data-lucide="x-circle" class="w-4 h-4"></i> Leave Waitlist
+                            </button>
+                        </div>
+                    </template>
+
+                    <!-- Live Queue Overview Card -->
+                    <div class="glass-panel p-6 rounded-2xl space-y-4">
+                        <div class="flex justify-between items-center border-b border-stone-800 pb-3">
+                            <h3 class="font-serif font-bold text-white text-lg flex items-center gap-2">
+                                <i data-lucide="users" class="w-5 h-5 text-amber-500"></i> Current Queue
+                            </h3>
+                            <span class="text-xs text-stone-400 font-medium" x-text="`${activeWaitlist.length} Parties Waiting`"></span>
+                        </div>
+
+                        <!-- Live Waitlist Items -->
+                        <div class="space-y-2.5 max-h-[360px] overflow-y-auto pr-1">
+                            <template x-for="(item, index) in activeWaitlist" :key="item.id">
+                                <div class="bg-stone-900 border border-stone-800 p-3 rounded-xl flex items-center justify-between text-xs"
+                                     :class="{'border-amber-500/50 bg-amber-950/20': myWaitlistTicket && myWaitlistTicket.id === item.id}">
+                                    <div class="flex items-center space-x-3">
+                                        <div class="w-8 h-8 rounded-lg bg-stone-800 font-mono font-bold flex items-center justify-center text-amber-400 text-xs" x-text="`#${index + 1}`"></div>
+                                        <div>
+                                            <div class="font-bold text-stone-200" x-text="item.customerName"></div>
+                                            <div class="text-[10px] text-stone-400" x-text="`${item.guests} Guests • ${item.preference.toUpperCase()}`"></div>
+                                        </div>
+                                    </div>
+                                    <div class="text-right">
+                                        <span class="font-mono text-amber-400 font-bold" x-text="item.ticketNum"></span>
+                                        <span class="text-[10px] text-stone-500 block" x-text="`Joined ${formatTime(item.createdAt)}`"></span>
+                                    </div>
+                                </div>
+                            </template>
+                            <template x-if="activeWaitlist.length === 0">
+                                <div class="text-center py-8 text-stone-500 text-xs">
+                                    No guests are currently on the waitlist. Walk-in seats available!
+                                </div>
+                            </template>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 2: FIND & MANAGE RESERVATION -->
+<!-- ... existing code ... -->
+        <!-- TAB 4: ADMIN / MANAGER OVERVIEW PORTAL -->
+        <section x-show="activeTab === 'admin'" class="space-y-6" x-cloak>
+            <!-- Admin Header Stats -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="glass-panel p-5 rounded-2xl flex items-center justify-between">
+                    <div>
+                        <span class="text-xs text-stone-400 uppercase tracking-wider block">Total Bookings</span>
+                        <span class="text-2xl font-bold text-white mt-1 block" x-text="reservations.length"></span>
+                    </div>
+                    <div class="p-3 bg-amber-500/10 text-amber-500 rounded-xl border border-amber-500/20">
+                        <i data-lucide="book-open" class="w-6 h-6"></i>
+                    </div>
+                </div>
+
+                <div class="glass-panel p-5 rounded-2xl flex items-center justify-between">
+                    <div>
+                        <span class="text-xs text-stone-400 uppercase tracking-wider block">Confirmed</span>
+                        <span class="text-2xl font-bold text-emerald-400 mt-1 block" x-text="reservations.filter(r => r.status === 'confirmed').length"></span>
+                    </div>
+                    <div class="p-3 bg-emerald-500/10 text-emerald-400 rounded-xl border border-emerald-500/20">
+                        <i data-lucide="check-circle" class="w-6 h-6"></i>
+                    </div>
+                </div>
+
+                <div class="glass-panel p-5 rounded-2xl flex items-center justify-between">
+                    <div>
+                        <span class="text-xs text-stone-400 uppercase tracking-wider block">Waitlist Queue</span>
+                        <span class="text-2xl font-bold text-amber-400 mt-1 block" x-text="activeWaitlist.length"></span>
+                    </div>
+                    <div class="p-3 bg-amber-500/10 text-amber-500 rounded-xl border border-amber-500/20">
+                        <i data-lucide="clock" class="w-6 h-6"></i>
+                    </div>
+                </div>
+
+                <div class="glass-panel p-5 rounded-2xl flex items-center justify-between">
+                    <div>
+                        <span class="text-xs text-stone-400 uppercase tracking-wider block">Total Dining Tables</span>
+                        <span class="text-2xl font-bold text-amber-400 mt-1 block" x-text="tables.length"></span>
+                    </div>
+                    <div class="p-3 bg-amber-500/10 text-amber-500 rounded-xl border border-amber-500/20">
+                        <i data-lucide="grid" class="w-6 h-6"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ADMIN LIVE WAITLIST CONTROL SECTION -->
+            <div class="glass-panel p-6 rounded-2xl space-y-4 border-l-4 border-amber-500">
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b border-stone-800 pb-4">
+                    <div>
+                        <h3 class="font-serif text-xl font-bold text-white flex items-center gap-2">
+                            <i data-lucide="users-round" class="w-5 h-5 text-amber-500"></i> Staff Waitlist Queue Management
+                        </h3>
+                        <p class="text-xs text-stone-400 mt-0.5">Notify waiting guests via SMS alert, assign tables, or manage queue order.</p>
+                    </div>
+                    <span class="text-xs font-semibold px-3 py-1 bg-amber-950 text-amber-400 border border-amber-800 rounded-full" x-text="`${activeWaitlist.length} Waiting Parties`"></span>
+                </div>
+
+                <div class="overflow-x-auto rounded-xl border border-stone-800">
+                    <table class="w-full text-left border-collapse text-xs">
+                        <thead>
+                            <tr class="bg-stone-900 text-stone-400 border-b border-stone-800 uppercase font-medium tracking-wider">
+                                <th class="p-3.5">Ticket</th>
+                                <th class="p-3.5">Guest & Contact</th>
+                                <th class="p-3.5">Party</th>
+                                <th class="p-3.5">Pref</th>
+                                <th class="p-3.5">Est. Wait</th>
+                                <th class="p-3.5">Status</th>
+                                <th class="p-3.5 text-right">Staff Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-stone-800/60 bg-stone-950/50">
+                            <template x-for="(wItem, index) in waitlist" :key="wItem.id">
+                                <tr class="hover:bg-stone-900/40 transition">
+                                    <td class="p-3.5 font-mono font-bold text-amber-500" x-text="wItem.ticketNum"></td>
+                                    <td class="p-3.5">
+                                        <div class="font-semibold text-stone-200" x-text="wItem.customerName"></div>
+                                        <div class="text-[10px] text-stone-500" x-text="wItem.phone"></div>
+                                    </td>
+                                    <td class="p-3.5 text-stone-300 font-semibold" x-text="`${wItem.guests} Guests`"></td>
+                                    <td class="p-3.5 text-stone-400 uppercase font-medium" x-text="wItem.preference"></td>
+                                    <td class="p-3.5 font-bold text-amber-400" x-text="wItem.status === 'waiting' ? `~${calculateEstimatedWait(wItem.guests, wItem.preference, wItem.id)}m` : '-'"></td>
+                                    <td class="p-3.5">
+                                        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider"
+                                              :class="{
+                                                'bg-amber-950 text-amber-400 border border-amber-800': wItem.status === 'waiting',
+                                                'bg-emerald-950 text-emerald-400 border border-emerald-800': wItem.status === 'seated' || wItem.status === 'notified',
+                                                'bg-rose-950 text-rose-400 border border-rose-800': wItem.status === 'cancelled'
+                                              }"
+                                              x-text="wItem.status"></span>
+                                    </td>
+                                    <td class="p-3.5 text-right space-x-1">
+                                        <button x-show="wItem.status === 'waiting'" @click="notifyWaitlistGuest(wItem)" class="px-2.5 py-1 bg-amber-950 hover:bg-amber-900 border border-amber-800 text-amber-300 rounded text-[10px] font-semibold transition">
+                                            Notify SMS
+                                        </button>
+                                        <button x-show="wItem.status === 'waiting' || wItem.status === 'notified'" @click="seatWaitlistGuest(wItem.id)" class="px-2.5 py-1 bg-emerald-950 hover:bg-emerald-900 border border-emerald-800 text-emerald-300 rounded text-[10px] font-semibold transition">
+                                            Mark Seated
+                                        </button>
+                                        <button x-show="wItem.status === 'waiting'" @click="cancelWaitlistEntry(wItem.id)" class="px-2.5 py-1 bg-rose-950 hover:bg-rose-900 border border-rose-800 text-rose-300 rounded text-[10px] font-semibold transition">
+                                            Remove
+                                        </button>
+                                    </td>
+                                </tr>
+                            </template>
+                            <tr x-show="waitlist.length === 0">
+                                <td colspan="7" class="p-6 text-center text-stone-500">
+                                    No waitlist entries currently recorded.
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Admin Table & Controls -->
+            <div class="glass-panel p-6 rounded-2xl space-y-6">
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                    <div>
+                        <h2 class="font-serif text-2xl font-bold text-white flex items-center gap-2">
+                            <i data-lucide="shield-check" class="w-6 h-6 text-amber-500"></i> Reservation Logs & Management
+                        </h2>
+                        <p class="text-xs text-stone-400 mt-1">Review live guest reservations and system records.</p>
+                    </div>
+
+                    <button @click="resetToDefaults()" class="text-xs text-stone-400 hover:text-rose-400 px-3 py-2 rounded-lg bg-stone-900 border border-stone-800 transition flex items-center gap-1.5">
+                        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Reset Sample Data
+                    </button>
+                </div>
+
+                <!-- NEW: ADMIN MENU MANAGEMENT SUB-SECTION -->
+                <div class="border-t border-stone-800 pt-6 space-y-4">
+                    <div class="flex justify-between items-center">
+                        <h3 class="font-serif text-lg font-bold text-white flex items-center gap-2">
+                            <i data-lucide="book-open" class="w-5 h-5 text-amber-500"></i> Admin Menu Item Availability & Pricing
+                        </h3>
+                        <span class="text-xs text-stone-400" x-text="`${menuItems.length} Total Menu Items`"></span>
+                    </div>
+
+                    <div class="overflow-x-auto rounded-xl border border-stone-800">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead>
+                                <tr class="bg-stone-900 text-stone-400 border-b border-stone-800 uppercase font-medium tracking-wider">
+                                    <th class="p-3">Dish Name</th>
+                                    <th class="p-3">Category</th>
+                                    <th class="p-3">Price ($)</th>
+                                    <th class="p-3">Calories</th>
+                                    <th class="p-3">Availability</th>
+                                    <th class="p-3 text-right">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-stone-800/60 bg-stone-950/50">
+                                <template x-for="mItem in menuItems" :key="mItem.id">
+                                    <tr class="hover:bg-stone-900/40 transition">
+                                        <td class="p-3 font-semibold text-stone-200" x-text="mItem.name"></td>
+                                        <td class="p-3 text-stone-400 uppercase font-medium text-[10px]" x-text="mItem.category"></td>
+                                        <td class="p-3 font-mono font-bold text-amber-400" x-text="`$${mItem.price.toFixed(2)}`"></td>
+                                        <td class="p-3 text-stone-400" x-text="`${mItem.calories} kcal`"></td>
+                                        <td class="p-3">
+                                            <button @click="toggleMenuAvailability(mItem.id)"
+                                                    :class="mItem.available ? 'bg-emerald-950 text-emerald-400 border-emerald-800' : 'bg-rose-950 text-rose-400 border-rose-800'"
+                                                    class="px-2.5 py-0.5 rounded-full text-[10px] font-bold border transition">
+                                                <span x-text="mItem.available ? 'Available' : 'Sold Out'"></span>
+                                            </button>
+                                        </td>
+                                        <td class="p-3 text-right">
+                                            <button @click="toggleMenuAvailability(mItem.id)" class="text-stone-400 hover:text-amber-400 text-[11px] underline">
+                                                Toggle Status
+                                            </button>
+                                        </td>
+                                    </tr>
+                                </template>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    <!-- Application JavaScript Logic -->
+    <script>
+        function appData() {
+            return {
+                // UI Controls
+                activeTab: 'book',
+                mobileMenuOpen: false,
+                currentStep: 1,
+                selectedShift: 'lunch',
+                selectedZoneFilter: 'all',
+
+                // Admin Controls
+                adminSearch: '',
+                adminStatusFilter: 'all',
+
+                // NEW: Menu & Pre-Order State
+                selectedMenuCategory: 'all',
+                selectedDietaryFilter: 'all',
+                menuSearch: '',
+                favorites: [],
+                preOrders: [],
+                menuCategories: [
+                    { id: 'all', name: 'All Dishes' },
+                    { id: 'starters', name: 'Starters' },
+                    { id: 'mains', name: 'Mains' },
+                    { id: 'desserts', name: 'Desserts' },
+                    { id: 'cocktails', name: 'Cocktails & Drinks' },
+                    { id: 'specials', name: 'Chef\'s Specials' }
+                ],
+                menuItems: [],
+
+                // Search Lookup
+                searchCode: '',
+                searchResults: [],
+                hasSearched: false,
+
+                // Modal state
+                cancelModalOpen: false,
+                targetCancelRes: null,
+
+                // Notifications
+                toasts: [],
+
+                // Date Constraints
+                minDate: new Date().toISOString().split('T')[0],
+
+                // Time Slots
+                lunchTimes: ['12:00', '12:30', '13:00', '13:30', '14:00', '14:30'],
+                dinnerTimes: ['17:00', '17:30', '18:00', '18:30', '19:00', '19:30', '20:00', '20:30', '21:00'],
+
+                // Booking Form State
+                booking: {
+                    date: new Date().toISOString().split('T')[0],
+                    time: '18:00',
+                    guests: 2,
+                    tableId: null,
+                    customerName: '',
+                    phone: '',
+                    email: '',
+                    specialRequests: ''
+                },
+
+                lastConfirmedBooking: {},
+
+                // Waitlist State & Form
+                waitlistForm: {
+                    customerName: '',
+                    phone: '',
+                    guests: 2,
+                    preference: 'any',
+                    notes: ''
+                },
+
+                myWaitlistTicket: null,
+                waitlist: [],
+
+                // Restaurant Zones
+                zones: [
+                    { id: 'main', name: 'Main Dining Room', description: 'Central atmosphere with elegant lighting and warm decor.' },
+                    { id: 'window', name: 'Window Side', description: 'Scenic street views through floor-to-ceiling glass.' },
+                    { id: 'vip', name: 'VIP Booths', description: 'Intimate, high-back leather booths for private dining.' },
+                    { id: 'patio', name: 'Outdoor Patio', description: 'Fresh air ambiance under garden lighting.' }
+                ],
+
+                // Seed Tables Data
+                tables: [
+                    { id: 'T1', code: 'T-01', name: 'Window Table 1', capacity: 2, zoneId: 'window', features: ['City View', 'Standard'] },
+                    { id: 'T2', code: 'T-02', name: 'Window Table 2', capacity: 2, zoneId: 'window', features: ['City View', 'Standard'] },
+                    { id: 'T3', code: 'T-03', name: 'Main Hall Table 3', capacity: 4, zoneId: 'main', features: ['Central', 'Spacious'] },
+                    { id: 'T4', code: 'T-04', name: 'Main Hall Table 4', capacity: 4, zoneId: 'main', features: ['Central', 'Spacious'] },
+                    { id: 'T5', code: 'T-05', name: 'Grand Family Table', capacity: 8, zoneId: 'main', features: ['Large Party', 'Centerpiece'] },
+                    { id: 'T6', code: 'T-06', name: 'Royal VIP Booth 1', capacity: 6, zoneId: 'vip', features: ['Private Leather Booth', 'Dimmed Accent'] },
+                    { id: 'T7', code: 'T-07', name: 'Royal VIP Booth 2', capacity: 6, zoneId: 'vip', features: ['Private Leather Booth', 'Quiet Zone'] },
+                    { id: 'T8', code: 'T-08', name: 'Patio Garden 1', capacity: 4, zoneId: 'patio', features: ['Outdoor', 'Heated'] },
+                    { id: 'T9', code: 'T-09', name: 'Patio Terrace 2', capacity: 2, zoneId: 'patio', features: ['Outdoor', 'Romantic'] }
+                ],
+
+                // Reservations Data Array
+                reservations: [],
+
+                initApp() {
+                    this.loadStoredData();
+                    this.$nextTick(() => {
+                        lucide.createIcons();
+                    });
+                },
+
+                loadStoredData() {
+                    const savedRes = localStorage.getItem('aura_reservations');
+                    if (savedRes) {
+                        this.reservations = JSON.parse(savedRes);
+                    } else {
+                        // Seed initial mock reservations
+                        this.reservations = [
+                            {
+                                id: 'RES-8921',
+                                tableId: 'T3',
+                                customerName: 'Sophia Montgomery',
+                                phone: '+1 (555) 234-5678',
+                                email: 'sophia@example.com',
+                                date: new Date().toISOString().split('T')[0],
+                                time: '19:00',
+                                guests: 4,
+                                specialRequests: 'Window preference if possible.',
+                                status: 'confirmed',
+                                createdAt: new Date().toISOString()
+                            },
+                            {
+                                id: 'RES-4412',
+                                tableId: 'T6',
+                                customerName: 'Marcus Sterling',
+                                phone: '+1 (555) 987-6543',
+                                email: 'marcus@example.com',
+                                date: new Date().toISOString().split('T')[0],
+                                time: '20:00',
+                                guests: 6,
+                                specialRequests: 'Birthday dessert surprise',
+                                status: 'confirmed',
+                                createdAt: new Date().toISOString()
+                            }
+                        ];
+                        this.saveData();
+                    }
+
+                    // Load Waitlist Data
+                    const savedWait = localStorage.getItem('aura_waitlist');
+                    if (savedWait) {
+                        this.waitlist = JSON.parse(savedWait);
+                    } else {
+                        this.waitlist = [
+                            {
+                                id: 'WID-101',
+                                ticketNum: '#W-101',
+                                customerName: 'Liam Hemsworth',
+                                phone: '+1 (555) 444-5555',
+                                guests: 2,
+                                preference: 'window',
+                                notes: 'Anniversary couple',
+                                status: 'waiting',
+                                createdAt: new Date(Date.now() - 15 * 60000).toISOString()
+                            },
+                            {
+                                id: 'WID-102',
+                                ticketNum: '#W-102',
+                                customerName: 'Elena Rostova',
+                                phone: '+1 (555) 333-2222',
+                                guests: 4,
+                                preference: 'any',
+                                notes: 'High chair needed',
+                                status: 'waiting',
+                                createdAt: new Date(Date.now() - 5 * 60000).toISOString()
+                            }
+                        ];
+                        this.saveWaitlist();
+                    }
+
+                    // Load Menu Items Data
+                    const savedMenu = localStorage.getItem('aura_menu_items');
+                    if (savedMenu) {
+                        this.menuItems = JSON.parse(savedMenu);
+                    } else {
+                        this.menuItems = [
+                            { id: 'M1', name: 'Truffle Burrata & Heirloom Tomatoes', category: 'starters', price: 18.50, calories: 420, dietary: ['V', 'GF'], available: true, description: 'Creamy artisanal burrata, charred heirloom tomatoes, aged balsamic reduction, white truffle oil.', image: 'https://images.unsplash.com/photo-1592417817098-8f3d6eb231fc?w=600&auto=format&fit=crop&q=80' },
+                            { id: 'M2', name: 'Pan-Seared Wagyu Beef Carpaccio', category: 'starters', price: 22.00, calories: 380, dietary: ['GF', 'NF'], available: true, description: 'Thinly sliced Wagyu, caper berries, shaved parmesan, truffle aioli, wild arugula.', image: 'https://images.unsplash.com/photo-1544025162-d76694265947?w=600&auto=format&fit=crop&q=80' },
+                            { id: 'M3', name: 'Prime Dry-Aged Ribeye (12oz)', category: 'mains', price: 54.00, calories: 850, dietary: ['GF', 'NF'], available: true, description: '28-day dry-aged prime beef served with bone marrow jus and roasted garlic rosemary butter.', image: 'https://images.unsplash.com/photo-1558030006-450675393462?w=600&auto=format&fit=crop&q=80' },
+                            { id: 'M4', name: 'Pan-Roasted Chilean Sea Bass', category: 'mains', price: 46.50, calories: 520, dietary: ['GF', 'NF'], available: true, description: 'Sustainably caught sea bass, saffron risotto, baby fennel, citrus beurre blanc.', image: 'https://images.unsplash.com/photo-1519708227418-c8fd9a32b7a2?w=600&auto=format&fit=crop&q=80' },
+                            { id: 'M5', name: 'Wild Mushroom & Black Truffle Pasta', category: 'mains', price: 32.00, calories: 610, dietary: ['V'], available: true, description: 'Handmade tagliatelle, wild chanterelles, black truffle cream, parmigiano reggiano.', image: 'https://images.unsplash.com/photo-1621996346565-e3d5d6281270?w=600&auto=format&fit=crop&q=80' },
+                            { id: 'M6', name: 'Gold Leaf Chocolate Lava Cake', category: 'desserts', price: 16.00, calories: 580, dietary: ['V'], available: true, description: 'Warm Valrhona dark chocolate cake, Madagascar vanilla bean gelato, 24k edible gold.', image: 'https://images.unsplash.com/photo-1606313564200-e75d5e30476c?w=600&auto=format&fit=crop&q=80' },
+                            { id: 'M7', name: 'Smoked Bourbon Old Fashioned', category: 'cocktails', price: 19.00, calories: 210, dietary: ['VG', 'GF', 'NF'], available: true, description: 'Small-batch bourbon, cherry bark bitters, orange peel, smoked under oak chips.', image: 'https://images.unsplash.com/photo-1514362545857-3bc16c4c7d1b?w=600&auto=format&fit=crop&q=80' },
+                            { id: 'M8', name: 'Chef\'s Lobster Tail & Filet Mignon Duo', category: 'specials', price: 68.00, calories: 920, dietary: ['GF'], available: true, description: '6oz center-cut filet mignon paired with butter-poached Maine lobster tail and truffle potatoes.', image: 'https://images.unsplash.com/photo-1544025162-d76694265947?w=600&auto=format&fit=crop&q=80' }
+                        ];
+                        this.saveMenuItems();
+                    }
+
+                    // Restore my active ticket if available
+                    const savedMyTicket = localStorage.getItem('aura_my_waitlist_ticket');
+                    if (savedMyTicket) {
+                        this.myWaitlistTicket = JSON.parse(savedMyTicket);
+                    }
+
+                    // Restore Pre-Orders
+                    const savedPreOrders = localStorage.getItem('aura_preorders');
+                    if (savedPreOrders) {
+                        this.preOrders = JSON.parse(savedPreOrders);
+                    }
+                },
+
+                saveData() {
+                    localStorage.setItem('aura_reservations', JSON.stringify(this.reservations));
+                },
+
+                saveWaitlist() {
+                    localStorage.setItem('aura_waitlist', JSON.stringify(this.waitlist));
+                },
+
+                saveMenuItems() {
+                    localStorage.setItem('aura_menu_items', JSON.stringify(this.menuItems));
+                },
+
+                savePreOrders() {
+                    localStorage.setItem('aura_preorders', JSON.stringify(this.preOrders));
+                },
+
+                // NEW: Menu Preview Filter & Pre-order helper methods
+                get filteredMenuItems() {
+                    return this.menuItems.filter(item => {
+                        const matchesCategory = this.selectedMenuCategory === 'all' || item.category === this.selectedMenuCategory;
+                        const matchesDietary = this.selectedDietaryFilter === 'all' || item.dietary.includes(this.selectedDietaryFilter);
+                        const matchesSearch = !this.menuSearch ||
+                            item.name.toLowerCase().includes(this.menuSearch.toLowerCase()) ||
+                            item.description.toLowerCase().includes(this.menuSearch.toLowerCase());
+                        return matchesCategory && matchesDietary && matchesSearch;
+                    });
+                },
+
+                getCategoryCount(catId) {
+                    if (catId === 'all') return this.menuItems.length;
+                    return this.menuItems.filter(i => i.category === catId).length;
+                },
+
+                toggleFavorite(itemId) {
+                    if (this.favorites.includes(itemId)) {
+                        this.favorites = this.favorites.filter(id => id !== itemId);
+                    } else {
+                        this.favorites.push(itemId);
+                    }
+                },
+
+                getPreOrderQty(itemId) {
+                    const found = this.preOrders.find(p => p.id === itemId);
+                    return found ? found.qty : 0;
+                },
+
+                addPreOrder(item) {
+                    const existing = this.preOrders.find(p => p.id === item.id);
+                    if (existing) {
+                        existing.qty++;
+                    } else {
+                        this.preOrders.push({ id: item.id, name: item.name, price: item.price, qty: 1 });
+                    }
+                    this.savePreOrders();
+                    this.showToast(`Added ${item.name} to pre-orders`, 'success');
+                },
+
+                changePreOrderQty(itemId, delta) {
+                    const index = this.preOrders.findIndex(p => p.id === itemId);
+                    if (index !== -1) {
+                        this.preOrders[index].qty += delta;
+                        if (this.preOrders[index].qty <= 0) {
+                            this.preOrders.splice(index, 1);
+                        }
+                        this.savePreOrders();
+                    }
+                },
+
+                clearPreOrders() {
+                    this.preOrders = [];
+                    this.savePreOrders();
+                    this.showToast('Pre-orders cleared', 'info');
+                },
+
+                calculatePreOrderSubtotal() {
+                    return this.preOrders.reduce((sum, item) => sum + (item.price * item.qty), 0);
+                },
+
+                toggleMenuAvailability(itemId) {
+                    const item = this.menuItems.find(m => m.id === itemId);
+                    if (item) {
+                        item.available = !item.available;
+                        this.saveMenuItems();
+                        this.showToast(`Menu status updated: ${item.name} is now ${item.available ? 'Available' : 'Sold Out'}`, 'info');
+                    }
+                },
+
+                resetToDefaults() {
+                    localStorage.removeItem('aura_reservations');
+                    localStorage.removeItem('aura_waitlist');
+                    localStorage.removeItem('aura_my_waitlist_ticket');
+                    localStorage.removeItem('aura_menu_items');
+                    localStorage.removeItem('aura_preorders');
+                    this.myWaitlistTicket = null;
+                    this.preOrders = [];
+                    this.loadStoredData();
+                    this.showToast('Data reset to default sample records', 'info');
+                },
+
+                // Active Waitlist computed property
+                get activeWaitlist() {
+                    return this.waitlist.filter(w => w.status === 'waiting');
+                },
+
+                // NEW: Dynamic Wait Time Estimation Algorithm
+                calculateEstimatedWait(partyGuests = 2, preference = 'any', targetId = null) {
+                    const avgTableTurnoverMins = 45; // Average meal duration turn time
+                    const totalOperationalTables = this.tables.length || 9;
+
+                    // Filter queue ahead of target
+                    let queueAhead = this.activeWaitlist;
+                    if (targetId) {
+                        const targetIndex = this.activeWaitlist.findIndex(w => w.id === targetId);
+                        if (targetIndex !== -1) {
+                            queueAhead = this.activeWaitlist.slice(0, targetIndex);
+                        }
+                    }
+
+                    // Count groups ahead with matching or flexible preferences
+                    let positionWeight = 0;
+                    queueAhead.forEach(item => {
+                        let weight = 1;
+                        if (item.guests > 4) weight += 0.5; // Larger parties add delay
+                        if (item.preference !== 'any' && item.preference === preference) weight += 0.3;
+                        positionWeight += weight;
+                    });
+
+                    // Party size difficulty multiplier
+                    let partyMultiplier = 1;
+                    if (partyGuests > 2 && partyGuests <= 4) partyMultiplier = 1.15;
+                    else if (partyGuests > 4 && partyGuests <= 6) partyMultiplier = 1.35;
+                    else if (partyGuests > 6) partyMultiplier = 1.6;
+
+                    // Seating area preference multiplier
+                    let prefMultiplier = 1;
+                    if (preference === 'vip') prefMultiplier = 1.25;
+                    else if (preference === 'window') prefMultiplier = 1.15;
+
+                    // Estimated Wait calculation
+                    const baseWait = (positionWeight / (totalOperationalTables * 0.4)) * avgTableTurnoverMins;
+                    const finalWait = Math.max(10, Math.round((baseWait + 10) * partyMultiplier * prefMultiplier));
+
+                    return finalWait;
+                },
+
+                getWaitlistPosition(id) {
+                    const idx = this.activeWaitlist.findIndex(w => w.id === id);
+                    return idx !== -1 ? idx + 1 : 1;
+                },
+
+                // NEW: Submit Waitlist Entry
+                submitWaitlist() {
+                    const newTicket = {
+                        id: 'WID-' + Math.floor(100 + Math.random() * 900),
+                        ticketNum: '#W-' + Math.floor(100 + Math.random() * 900),
+                        customerName: this.waitlistForm.customerName,
+                        phone: this.waitlistForm.phone,
+                        guests: parseInt(this.waitlistForm.guests),
+                        preference: this.waitlistForm.preference,
+                        notes: this.waitlistForm.notes,
+                        status: 'waiting',
+                        createdAt: new Date().toISOString()
+                    };
+
+                    this.waitlist.push(newTicket);
+                    this.saveWaitlist();
+
+                    this.myWaitlistTicket = newTicket;
+                    localStorage.setItem('aura_my_waitlist_ticket', JSON.stringify(newTicket));
+
+                    this.showToast(`Joined Waitlist! Ticket: ${newTicket.ticketNum}`, 'success');
+
+                    // Reset form fields
+                    this.waitlistForm.customerName = '';
+                    this.waitlistForm.phone = '';
+                    this.waitlistForm.notes = '';
+
+                    this.$nextTick(() => lucide.createIcons());
+                },
+
+                cancelWaitlistEntry(id) {
+                    const item = this.waitlist.find(w => w.id === id);
+                    if (item) {
+                        item.status = 'cancelled';
+                        this.saveWaitlist();
+                    }
+                    if (this.myWaitlistTicket && this.myWaitlistTicket.id === id) {
+                        this.myWaitlistTicket = null;
+                        localStorage.removeItem('aura_my_waitlist_ticket');
+                    }
+                    this.showToast('Waitlist entry cancelled', 'info');
+                },
+
+                notifyWaitlistGuest(item) {
+                    item.status = 'notified';
+                    this.saveWaitlist();
+                    this.showToast(`Simulated SMS sent to ${item.phone}: "Your table is ready!"`, 'success');
+                },
+
+                seatWaitlistGuest(id) {
+                    const item = this.waitlist.find(w => w.id === id);
+                    if (item) {
+                        item.status = 'seated';
+                        this.saveWaitlist();
+                        if (this.myWaitlistTicket && this.myWaitlistTicket.id === id) {
+                            this.myWaitlistTicket = null;
+                            localStorage.removeItem('aura_my_waitlist_ticket');
+                        }
+                        this.showToast(`Guest ${item.customerName} has been seated!`, 'success');
+                    }
+                },
+
+                formatTime(isoStr) {
+                    if (!isoStr) return '';
+                    const date = new Date(isoStr);
+                    return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                },
+
+                // Filtered Tables for Step 2 Floorplan
+                get filteredTables() {
+<!-- ... existing code ... -->
