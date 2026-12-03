@@ -1,0 +1,1495 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ember & Oak | Fine Bistro & Table Reservations</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,400;1,600&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            serif: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+            sans: ['"Inter"', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            espresso: {
+              950: '#120F0D',
+              900: '#1A1512',
+              800: '#261F1B',
+              700: '#362C26',
+            },
+            alabaster: {
+              50: '#FCFBF8',
+              100: '#F7F4EE',
+              200: '#EDE7DC',
+              300: '#DFD6C5',
+            },
+            amberwood: {
+              400: '#D99B52',
+              500: '#C57D32',
+              600: '#A66220',
+            },
+            sage: {
+              500: '#3D6B52',
+              600: '#2E543F',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Custom subtle scrollbar & architectural grid styling */
+    body {
+      background-color: #F7F4EE;
+      color: #1A1512;
+      font-family: 'Inter', sans-serif;
+    }
+    .floor-grid {
+      background-image: radial-gradient(#D5CBB8 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+    .table-node {
+      transition: all 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .table-node:hover:not(:disabled) {
+      transform: translateY(-2px) scale(1.03);
+    }
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-up {
+      animation: fadeSlideUp 0.3s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-amberwood-500 selection:text-white">
+
+  <!-- Top Navigation Bar -->
+  <header class="sticky top-0 z-30 bg-espresso-950/95 backdrop-blur-md text-alabaster-50 border-b border-espresso-800 shadow-lg">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between">
+      <!-- Brand Identity -->
+      <div class="flex items-center gap-3 cursor-pointer" onclick="switchTab('reserve')">
+        <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-amberwood-400 to-amberwood-600 flex items-center justify-center shadow-inner">
+          <svg class="w-5 h-5 sm:w-6 sm:h-6 text-espresso-950" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v18m0-18c-3.5 3.5-5 7-5 10.5S9.5 19 12 21m0-18c3.5 3.5 5 7 5 10.5S14.5 19 12 21" />
+          </svg>
+        </div>
+        <div>
+          <span class="font-serif text-xl sm:text-2xl font-semibold tracking-wide text-alabaster-50 block leading-none">Ember &amp; Oak</span>
+          <span class="text-[10px] sm:text-xs uppercase tracking-[0.2em] text-amberwood-400 font-medium">Wood-Fired Bistro</span>
+        </div>
+      </div>
+
+      <!-- Navigation Switcher -->
+      <nav class="flex items-center gap-1.5 sm:gap-2.5 bg-espresso-900 p-1 rounded-xl border border-espresso-800 overflow-x-auto max-w-full">
+        <button id="nav-reserve" onclick="switchTab('reserve')" class="px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-medium transition-all bg-amberwood-500 text-espresso-950 shadow-sm cursor-pointer whitespace-nowrap">
+          Book a Table
+        </button>
+        <button id="nav-menu" onclick="switchTab('menu')" class="px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-medium transition-all text-alabaster-200 hover:text-white cursor-pointer whitespace-nowrap">
+          Our Menu
+        </button>
+        <button id="nav-manage" onclick="switchTab('manage')" class="px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-medium transition-all text-alabaster-200 hover:text-white flex items-center gap-2 cursor-pointer whitespace-nowrap">
+          <span>My Reservations</span>
+          <span id="badge-count" class="inline-flex items-center justify-center px-1.5 py-0.5 text-[11px] font-semibold rounded-full bg-espresso-700 text-amberwood-400">2</span>
+        </button>
+        <button id="nav-admin" onclick="handleAdminNavClick()" class="px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-medium transition-all text-alabaster-200 hover:text-white flex items-center gap-1.5 border border-espresso-700/80 cursor-pointer whitespace-nowrap">
+          <svg id="nav-admin-lock" class="w-3.5 h-3.5 text-amberwood-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+          </svg>
+          <span id="nav-admin-dot" class="hidden w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span id="nav-admin-label">Admin Portal</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Hero Banner (Compact & Refined) -->
+  <section class="bg-espresso-900 text-alabaster-100 border-b border-espresso-800 relative overflow-hidden">
+    <div class="absolute inset-0 opacity-15 pointer-events-none" style="background: radial-gradient(circle at 80% 20%, #D99B52 0%, transparent 55%);"></div>
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 relative z-10 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+      <div>
+        <p class="text-amberwood-400 text-xs uppercase tracking-[0.2em] font-medium mb-1">Seasonal Hearth Cuisine • Manchester &amp; Salford Quays</p>
+        <h1 class="font-serif text-3xl sm:text-4xl font-semibold text-white tracking-tight">Reserve Your Table</h1>
+      </div>
+      <div class="flex flex-col sm:flex-row items-start sm:items-center gap-3">
+        <p class="text-xs sm:text-sm text-alabaster-300 max-w-md leading-relaxed">
+          Select your preferred date, seating time, and party size to explore live table availability or join our priority digital waitlist.
+        </p>
+        <button id="btn-simulate-full" onclick="toggleSimulateFullHouse()"
+          class="shrink-0 px-3.5 py-2 rounded-xl border border-amberwood-400/50 bg-espresso-800/90 hover:bg-amberwood-500 hover:text-espresso-950 text-amberwood-400 text-xs font-semibold transition-all flex items-center gap-2 cursor-pointer shadow-sm"
+          title="Temporarily fill all tables for the chosen slot to test Waitlist & Wait Time Estimation">
+          <span id="sim-indicator" class="w-2 h-2 rounded-full bg-amberwood-400"></span>
+          <span id="sim-label">Simulate Full House</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+    <!-- ==================== VIEW 1: RESERVE A TABLE ==================== -->
+    <div id="view-reserve" class="space-y-6 animate-fade-up">
+
+      <!-- 1. Reservation Search Controls -->
+      <div class="bg-white rounded-2xl shadow-sm border border-alabaster-300/80 p-4 sm:p-6">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-4 items-end">
+          <!-- Date Picker -->
+          <div class="lg:col-span-3">
+            <label for="input-date" class="block text-xs font-semibold uppercase tracking-wider text-espresso-700 mb-1.5">Date</label>
+            <div class="relative">
+              <input type="date" id="input-date" class="w-full rounded-xl border border-alabaster-300 bg-alabaster-50 px-3.5 py-2.5 text-sm font-medium text-espresso-900 focus:outline-none focus:ring-2 focus:ring-amberwood-500 focus:border-amberwood-500 transition" />
+            </div>
+          </div>
+
+          <!-- Time Slot Selector -->
+          <div class="lg:col-span-2">
+            <label for="input-time" class="block text-xs font-semibold uppercase tracking-wider text-espresso-700 mb-1.5">Seating Time</label>
+            <select id="input-time" class="w-full rounded-xl border border-alabaster-300 bg-alabaster-50 px-3.5 py-2.5 text-sm font-medium text-espresso-900 focus:outline-none focus:ring-2 focus:ring-amberwood-500 focus:border-amberwood-500 transition">
+              <optgroup label="Lunch Service">
+                <option value="12:00">12:00 PM</option>
+                <option value="12:30">12:30 PM</option>
+                <option value="13:00">1:00 PM</option>
+                <option value="13:30">1:30 PM</option>
+                <option value="14:00">2:00 PM</option>
+                <option value="14:30">2:30 PM</option>
+              </optgroup>
+              <optgroup label="Dinner Service">
+                <option value="17:30">5:30 PM</option>
+                <option value="18:00">6:00 PM</option>
+                <option value="18:30">6:30 PM</option>
+                <option value="19:00" selected>7:00 PM</option>
+                <option value="19:30">7:30 PM</option>
+                <option value="20:00">8:00 PM</option>
+                <option value="20:30">8:30 PM</option>
+                <option value="21:00">9:00 PM</option>
+                <option value="21:30">9:30 PM</option>
+                <option value="22:00">10:00 PM</option>
+              </optgroup>
+            </select>
+          </div>
+
+          <!-- Party Size Selector -->
+          <div class="lg:col-span-2">
+            <label for="input-guests" class="block text-xs font-semibold uppercase tracking-wider text-espresso-700 mb-1.5">Party Size</label>
+            <select id="input-guests" class="w-full rounded-xl border border-alabaster-300 bg-alabaster-50 px-3.5 py-2.5 text-sm font-medium text-espresso-900 focus:outline-none focus:ring-2 focus:ring-amberwood-500 focus:border-amberwood-500 transition">
+              <option value="1">1 Guest</option>
+              <option value="2" selected>2 Guests</option>
+              <option value="3">3 Guests</option>
+              <option value="4">4 Guests</option>
+              <option value="5">5 Guests</option>
+              <option value="6">6 Guests</option>
+              <option value="7">7 Guests</option>
+              <option value="8">8 Guests</option>
+              <option value="10">10 Guests (Large Party)</option>
+            </select>
+          </div>
+
+          <!-- Availability & Estimated Wait Status Cards -->
+          <div class="sm:col-span-2 lg:col-span-5 grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <!-- Availability Summary Pill -->
+            <div class="bg-alabaster-100 rounded-xl px-3.5 py-2.5 border border-alabaster-300/70 flex items-center justify-between">
+              <div>
+                <span class="block text-[10px] uppercase tracking-wider text-espresso-700 font-semibold">Live Availability</span>
+                <span id="availability-counter" class="text-sm font-bold text-sage-600">8 tables open</span>
+              </div>
+              <span id="availability-dot" class="w-2.5 h-2.5 rounded-full bg-sage-500 animate-pulse"></span>
+            </div>
+
+            <!-- Dynamic Estimated Wait Time Card -->
+            <div id="wait-estimate-card" class="bg-alabaster-100 rounded-xl px-3.5 py-2.5 border border-alabaster-300/70 flex items-center justify-between transition-colors">
+              <div class="min-w-0 pr-2">
+                <span class="block text-[10px] uppercase tracking-wider text-espresso-700 font-semibold">Est. Wait Time</span>
+                <span id="wait-estimate-value" class="text-sm font-bold text-espresso-900 block truncate">0 min (Immediate)</span>
+                <span id="wait-estimate-sub" class="text-[10px] text-stone-500 block truncate">Tables open now</span>
+              </div>
+              <button type="button" onclick="setBookingMode('waitlist')"
+                class="shrink-0 px-2.5 py-1.5 rounded-lg bg-espresso-900 hover:bg-amberwood-500 hover:text-espresso-950 text-amberwood-400 text-[11px] font-semibold transition cursor-pointer">
+                Waitlist
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. Main Interactive Split: Floor Plan / List View + Booking / Waitlist Form -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- Left 7 Columns: Floor Plan & Table Selector -->
+        <div class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-alabaster-300/80 overflow-hidden">
+          <!-- Floor Plan Header & View Toggle -->
+          <div class="p-4 sm:p-5 border-b border-alabaster-200 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div class="flex items-center gap-2.5">
+                <h2 class="font-serif text-2xl font-semibold text-espresso-900">Dining Room Floor Plan</h2>
+                <span id="header-wait-badge" class="hidden sm:inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                  Immediate Seating
+                </span>
+              </div>
+              <p class="text-xs text-espresso-700 mt-0.5">Tap an available table to reserve, or join the digital waiting list if full</p>
+            </div>
+
+            <!-- Toggle Floor Plan vs List View -->
+            <div class="inline-flex rounded-xl bg-alabaster-100 p-1 border border-alabaster-300/70">
+              <button id="btn-view-map" onclick="setLayoutMode('map')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-espresso-900 text-white shadow-sm">
+                Floor Map
+              </button>
+              <button id="btn-view-list" onclick="setLayoutMode('list')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition text-espresso-700 hover:text-espresso-950">
+                Table List
+              </button>
+            </div>
+          </div>
+
+          <!-- Status Legend -->
+          <div class="px-4 sm:px-5 py-2.5 bg-alabaster-50 border-b border-alabaster-200 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs">
+            <div class="flex items-center gap-1.5">
+              <span class="w-3 h-3 rounded-full bg-emerald-600 ring-2 ring-emerald-200"></span>
+              <span class="font-medium text-espresso-800">Available</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="w-3 h-3 rounded-full bg-amberwood-500 ring-2 ring-amberwood-400/40"></span>
+              <span class="font-medium text-espresso-800">Selected</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="w-3 h-3 rounded-full bg-rose-700/80"></span>
+              <span class="font-medium text-espresso-800">Booked</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="w-3 h-3 rounded-full bg-stone-300 border border-stone-400"></span>
+              <span class="font-medium text-stone-500">Too Small</span>
+            </div>
+          </div>
+
+          <!-- Interactive Visual Floor Plan Container -->
+          <div id="floor-map-container" class="p-4 sm:p-6 floor-grid relative">
+            <!-- Architectural Zones Grid -->
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+
+              <!-- Zone 1: Window Booths (Left / West Wall) -->
+              <div class="md:col-span-4 bg-white/90 backdrop-blur-sm rounded-xl border border-alabaster-300 p-3.5 shadow-sm flex flex-col justify-between">
+                <div class="flex items-center justify-between border-b border-alabaster-200 pb-2 mb-3">
+                  <span class="text-[11px] font-bold uppercase tracking-wider text-amberwood-600">Window Booths</span>
+                  <span class="text-[10px] text-stone-500">Quayside View</span>
+                </div>
+                <div id="zone-window" class="grid grid-cols-2 md:grid-cols-1 gap-2.5"></div>
+              </div>
+
+              <!-- Zone 2: Main Dining Room (Center) -->
+              <div class="md:col-span-5 bg-white/90 backdrop-blur-sm rounded-xl border border-alabaster-300 p-3.5 shadow-sm flex flex-col justify-between">
+                <div class="flex items-center justify-between border-b border-alabaster-200 pb-2 mb-3">
+                  <span class="text-[11px] font-bold uppercase tracking-wider text-espresso-800">Main Dining</span>
+                  <span class="text-[10px] text-stone-500">Hearth &amp; Bar</span>
+                </div>
+                <div id="zone-main" class="grid grid-cols-2 gap-2.5"></div>
+                <!-- Open Hearth Visual Anchor -->
+                <div class="mt-3 pt-2 border-t border-dashed border-alabaster-300 text-center">
+                  <span class="inline-flex items-center gap-1.5 text-[10px] uppercase tracking-widest text-amberwood-600 font-semibold bg-amberwood-500/10 px-2.5 py-1 rounded-full">
+                    <span class="w-1.5 h-1.5 rounded-full bg-amberwood-500"></span> Open Oak Hearth Kitchen
+                  </span>
+                </div>
+              </div>
+
+              <!-- Zone 3 & 4: Terrace & Private Corner (Right) -->
+              <div class="md:col-span-3 flex flex-col gap-4">
+                <!-- Patio / Terrace -->
+                <div class="bg-emerald-50/60 backdrop-blur-sm rounded-xl border border-emerald-200/80 p-3.5 shadow-sm flex-1">
+                  <div class="border-b border-emerald-200/70 pb-2 mb-3">
+                    <span class="block text-[11px] font-bold uppercase tracking-wider text-sage-600">Terrace</span>
+                    <span class="text-[10px] text-sage-600/80">Heated Patio</span>
+                  </div>
+                  <div id="zone-terrace" class="grid grid-cols-2 md:grid-cols-1 gap-2.5"></div>
+                </div>
+
+                <!-- Private Corner -->
+                <div class="bg-amberwood-500/5 backdrop-blur-sm rounded-xl border border-amberwood-400/30 p-3.5 shadow-sm">
+                  <div class="border-b border-amberwood-400/20 pb-2 mb-3">
+                    <span class="block text-[11px] font-bold uppercase tracking-wider text-amberwood-600">Private Alcove</span>
+                    <span class="text-[10px] text-stone-500">Group &amp; VIP</span>
+                  </div>
+                  <div id="zone-private" class="grid grid-cols-1 gap-2.5"></div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+          <!-- Accessible List View Container (Hidden by default) -->
+          <div id="floor-list-container" class="hidden p-4 sm:p-5 space-y-2.5 max-h-[460px] overflow-y-auto">
+            <!-- Populated dynamically via JS -->
+          </div>
+        </div>
+
+        <!-- Right 5 Columns: Selected Table / Waitlist & Guest Form -->
+        <div class="lg:col-span-5 bg-white rounded-2xl shadow-sm border border-alabaster-300/80 p-5 sm:p-6 sticky top-24">
+          <!-- Mode Switcher: Direct Table Booking vs Join Waiting List -->
+          <div class="flex items-center justify-between gap-2 pb-4 mb-4 border-b border-alabaster-200">
+            <div class="grid grid-cols-2 w-full bg-alabaster-100 p-1 rounded-xl border border-alabaster-300/80">
+              <button type="button" id="mode-btn-book" onclick="setBookingMode('book')"
+                class="py-2 px-3 rounded-lg text-xs font-semibold transition bg-espresso-900 text-white shadow-sm cursor-pointer">
+                Reserve Table
+              </button>
+              <button type="button" id="mode-btn-waitlist" onclick="setBookingMode('waitlist')"
+                class="py-2 px-3 rounded-lg text-xs font-semibold transition text-espresso-700 hover:text-espresso-950 flex items-center justify-center gap-1.5 cursor-pointer">
+                <span>Join Waitlist</span>
+                <span id="slot-queue-pill" class="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-amberwood-500/20 text-amberwood-600">0</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- PANEL A: DIRECT TABLE RESERVATION -->
+          <div id="panel-book-mode">
+            <h2 class="font-serif text-2xl font-semibold text-espresso-900 mb-1">Reservation Details</h2>
+            <p class="text-xs text-espresso-700 mb-4">Complete your guest information to lock in your table.</p>
+
+            <!-- Selected Table Summary Card -->
+            <div id="selected-table-banner" class="mb-5 rounded-xl border border-alabaster-300 bg-alabaster-100/80 p-4 transition-all">
+              <!-- Populated dynamically -->
+            </div>
+
+            <!-- Guest Contact Form -->
+            <form id="booking-form" novalidate class="space-y-3.5">
+              <div>
+                <label for="guest-name" class="block text-xs font-semibold text-espresso-800 mb-1">Full Name <span class="text-rose-600">*</span></label>
+                <input type="text" id="guest-name" required placeholder="e.g., Eleanor Vance"
+                  class="w-full rounded-xl border border-alabaster-300 bg-alabaster-50 px-3.5 py-2.5 text-sm text-espresso-900 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-amberwood-500 transition" />
+                <p id="err-name" class="hidden text-[11px] text-rose-600 mt-1">Please enter your full name.</p>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div>
+                  <label for="guest-email" class="block text-xs font-semibold text-espresso-800 mb-1">Email Address <span class="text-rose-600">*</span></label>
+                  <input type="email" id="guest-email" required placeholder="eleanor@example.com"
+                    class="w-full rounded-xl border border-alabaster-300 bg-alabaster-50 px-3.5 py-2.5 text-sm text-espresso-900 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-amberwood-500 transition" />
+                  <p id="err-email" class="hidden text-[11px] text-rose-600 mt-1">Valid email is required.</p>
+                </div>
+                <div>
+                  <label for="guest-phone" class="block text-xs font-semibold text-espresso-800 mb-1">Phone Number <span class="text-rose-600">*</span></label>
+                  <input type="tel" id="guest-phone" required placeholder="+44 7700 900077"
+                    class="w-full rounded-xl border border-alabaster-300 bg-alabaster-50 px-3.5 py-2.5 text-sm text-espresso-900 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-amberwood-500 transition" />
+                  <p id="err-phone" class="hidden text-[11px] text-rose-600 mt-1">Phone number is required.</p>
+                </div>
+              </div>
+
+              <div>
+                <label for="guest-occasion" class="block text-xs font-semibold text-espresso-800 mb-1">Occasion <span class="text-stone-400 font-normal">(Optional)</span></label>
+                <select id="guest-occasion"
+                  class="w-full rounded-xl border border-alabaster-300 bg-alabaster-50 px-3.5 py-2.5 text-sm text-espresso-900 focus:outline-none focus:ring-2 focus:ring-amberwood-500 transition">
+                  <option value="Casual Dining">Casual Dining</option>
+                  <option value="Date Night">Date Night</option>
+                  <option value="Birthday">Birthday Celebration</option>
+                  <option value="Anniversary">Anniversary</option>
+                  <option value="Business">Business Dinner</option>
+                </select>
+              </div>
+
+              <div>
+                <label for="guest-notes" class="block text-xs font-semibold text-espresso-800 mb-1">Special Requests / Dietary Notes <span class="text-stone-400 font-normal">(Optional)</span></label>
+                <textarea id="guest-notes" rows="2" placeholder="Allergies, high chair needed, window preference..."
+                  class="w-full rounded-xl border border-alabaster-300 bg-alabaster-50 px-3.5 py-2 text-sm text-espresso-900 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-amberwood-500 transition resize-none"></textarea>
+              </div>
+
+              <div id="form-table-warning" class="hidden p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-800 font-medium">
+                Please select an available table from the floor plan first, or switch to Join Waitlist.
+              </div>
+
+              <button type="submit" id="btn-submit-booking"
+                class="w-full py-3 px-5 rounded-xl bg-espresso-900 hover:bg-espresso-800 active:scale-[0.99] text-white font-semibold text-sm shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer">
+                <span>Confirm Reservation</span>
+                <svg class="w-4 h-4 text-amberwood-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                </svg>
+              </button>
+            </form>
+          </div>
+
+          <!-- PANEL B: JOIN PRIORITY WAITING LIST -->
+          <div id="panel-waitlist-mode" class="hidden">
+            <h2 class="font-serif text-2xl font-semibold text-espresso-900 mb-1">Join Digital Waitlist</h2>
+            <p class="text-xs text-espresso-700 mb-4">We’ll send an instant alert as soon as a matching table opens up.</p>
+
+            <!-- Live Waitlist Estimator Banner -->
+            <div id="waitlist-estimator-banner" class="mb-5 rounded-xl border border-amberwood-400/50 bg-gradient-to-br from-espresso-900 to-espresso-800 text-alabaster-50 p-4 shadow-sm">
+              <!-- Populated dynamically with wait time & queue position -->
+            </div>
+
+            <!-- Waitlist Registration Form -->
+            <form id="waitlist-form" novalidate class="space-y-3.5">
+              <div>
+                <label for="wl-name" class="block text-xs font-semibold text-espresso-800 mb-1">Full Name <span class="text-rose-600">*</span></label>
+                <input type="text" id="wl-name" required placeholder="e.g., Thomas Whitaker"
+                  class="w-full rounded-xl border border-alabaster-300 bg-alabaster-50 px-3.5 py-2.5 text-sm text-espresso-900 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-amberwood-500 transition" />
+                <p id="err-wl-name" class="hidden text-[11px] text-rose-600 mt-1">Please enter your full name.</p>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div>
+                  <label for="wl-phone" class="block text-xs font-semibold text-espresso-800 mb-1">Mobile (SMS Alert) <span class="text-rose-600">*</span></label>
+                  <input type="tel" id="wl-phone" required placeholder="+44 7700 900555"
+                    class="w-full rounded-xl border border-alabaster-300 bg-alabaster-50 px-3.5 py-2.5 text-sm text-espresso-900 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-amberwood-500 transition" />
+                  <p id="err-wl-phone" class="hidden text-[11px] text-rose-600 mt-1">Mobile number is required for alerts.</p>
+                </div>
+                <div>
+                  <label for="wl-email" class="block text-xs font-semibold text-espresso-800 mb-1">Email Address <span class="text-rose-600">*</span></label>
+                  <input type="email" id="wl-email" required placeholder="thomas@example.com"
+                    class="w-full rounded-xl border border-alabaster-300 bg-alabaster-50 px-3.5 py-2.5 text-sm text-espresso-900 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-amberwood-500 transition" />
+                  <p id="err-wl-email" class="hidden text-[11px] text-rose-600 mt-1">Valid email is required.</p>
+                </div>
+              </div>
+
+              <div>
+                <label for="wl-zone" class="block text-xs font-semibold text-espresso-800 mb-1">Preferred Seating Zone</label>
+                <select id="wl-zone"
+                  class="w-full rounded-xl border border-alabaster-300 bg-alabaster-50 px-3.5 py-2.5 text-sm text-espresso-900 focus:outline-none focus:ring-2 focus:ring-amberwood-500 transition">
+                  <option value="Any Available Zone">Any Available Zone (Fastest Seating)</option>
+                  <option value="Window Booths">Window Booths (Quayside View)</option>
+                  <option value="Main Dining Room">Main Dining Room (Hearth &amp; Bar)</option>
+                  <option value="Heated Terrace">Heated Terrace (Outdoor Patio)</option>
+                  <option value="Private Alcove">Private Alcove (Quiet Corner)</option>
+                </select>
+              </div>
+
+              <div>
+                <label for="wl-notes" class="block text-xs font-semibold text-espresso-800 mb-1">Notes / Bar Waiting Preference <span class="text-stone-400 font-normal">(Optional)</span></label>
+                <textarea id="wl-notes" rows="2" placeholder="Waiting at the lounge bar, stroller space, allergies..."
+                  class="w-full rounded-xl border border-alabaster-300 bg-alabaster-50 px-3.5 py-2 text-sm text-espresso-900 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-amberwood-500 transition resize-none"></textarea>
+              </div>
+
+              <button type="submit"
+                class="w-full py-3 px-5 rounded-xl bg-amberwood-500 hover:bg-amberwood-600 active:scale-[0.99] text-espresso-950 font-bold text-sm shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer">
+                <span>Join Waiting List</span>
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+              </button>
+            </form>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ==================== VIEW 2: MY RESERVATIONS & WAITLIST ==================== -->
+    <div id="view-manage" class="hidden space-y-6 animate-fade-up">
+      <div class="bg-white rounded-2xl shadow-sm border border-alabaster-300/80 p-5 sm:p-6">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-5 border-b border-alabaster-200">
+          <div>
+            <h2 class="font-serif text-2xl sm:text-3xl font-semibold text-espresso-900">Manage Bookings &amp; Waitlist</h2>
+            <p class="text-xs sm:text-sm text-espresso-700 mt-0.5">Look up confirmed tables (`RES-XXXX`) or active waitlist passes (`WL-XXXX`), claim open tables, or cancel.</p>
+          </div>
+
+          <!-- Search Filter Input -->
+          <div class="relative w-full md:w-80">
+            <input type="text" id="search-reservations" placeholder="Search code (RES / WL) or name..."
+              class="w-full rounded-xl border border-alabaster-300 bg-alabaster-50 pl-9 pr-4 py-2.5 text-sm text-espresso-900 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-amberwood-500 transition" />
+            <svg class="w-4 h-4 text-stone-400 absolute left-3 top-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+            </svg>
+          </div>
+        </div>
+
+        <!-- Sub-Tabs: Confirmed Tables vs Active Waitlist -->
+        <div class="mt-5 flex flex-wrap items-center justify-between gap-3">
+          <div class="inline-flex rounded-xl bg-alabaster-100 p-1 border border-alabaster-300/80">
+            <button id="subtab-confirmed" onclick="setManageSubTab('confirmed')"
+              class="px-4 py-2 rounded-lg text-xs font-semibold transition bg-espresso-900 text-white shadow-sm flex items-center gap-2 cursor-pointer">
+              <span>Confirmed Tables</span>
+              <span id="subtab-confirmed-count" class="px-1.5 py-0.5 rounded-full text-[10px] bg-amberwood-500 text-espresso-950 font-bold">0</span>
+            </button>
+            <button id="subtab-waitlist" onclick="setManageSubTab('waitlist')"
+              class="px-4 py-2 rounded-lg text-xs font-semibold transition text-espresso-700 hover:text-espresso-950 flex items-center gap-2 cursor-pointer">
+              <span>Active Waitlist</span>
+              <span id="subtab-waitlist-count" class="px-1.5 py-0.5 rounded-full text-[10px] bg-alabaster-300 text-espresso-900 font-bold">0</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Confirmed Reservations Cards Grid -->
+        <div id="reservations-list" class="mt-5 grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Populated dynamically -->
+        </div>
+
+        <!-- Active Waitlist Cards Grid -->
+        <div id="waitlist-entries-list" class="hidden mt-5 grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== VIEW 2B: OUR MENU PREVIEW ==================== -->
+    <div id="view-menu" class="hidden space-y-6 animate-fade-up">
+      <!-- Editorial Menu Header & Filter Controls -->
+      <div class="bg-white rounded-2xl shadow-sm border border-alabaster-300/80 p-5 sm:p-7">
+        <div class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4 pb-6 border-b border-alabaster-200">
+          <div>
+            <span class="text-[11px] uppercase tracking-[0.22em] text-amberwood-600 font-bold">Autumn / Winter Hearth Menu</span>
+            <h2 class="font-serif text-3xl sm:text-4xl font-semibold text-espresso-900 mt-1">Wood-Fired Seasonal Fare</h2>
+            <p class="text-xs sm:text-sm text-espresso-700 mt-1.5 max-w-2xl leading-relaxed">
+              Cooked over seasoned English oak and silver birch embers. Preview our current à la carte offerings and save dishes or dietary notes directly to your table booking.
+            </p>
+          </div>
+          <div class="flex items-center gap-2.5 shrink-0">
+            <button type="button" onclick="flagMenuNoteForBooking('Chef\'s Seasonal Tasting Menu Inquiry')"
+              class="px-3.5 py-2 rounded-xl border border-amberwood-500/60 bg-amberwood-500/10 hover:bg-amberwood-500 hover:text-espresso-950 text-amberwood-600 text-xs font-semibold transition cursor-pointer">
+              + Flag Chef’s Tasting Note
+            </button>
+            <button type="button" onclick="switchTab('reserve')"
+              class="px-4 py-2 rounded-xl bg-espresso-900 hover:bg-espresso-800 text-white text-xs font-semibold shadow-sm transition cursor-pointer">
+              Book a Table →
+            </button>
+          </div>
+        </div>
+
+        <!-- Category Tabs & Dietary Filter Pills -->
+        <div class="mt-5 space-y-3.5">
+          <!-- Category Filter Row -->
+          <div class="flex flex-wrap items-center gap-1.5" id="menu-category-pills">
+            <!-- Populated dynamically -->
+          </div>
+
+          <!-- Dietary & Signature Toggle Row -->
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-alabaster-200/80">
+            <div class="flex flex-wrap items-center gap-2" id="menu-dietary-pills">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-stone-500 mr-1">Dietary &amp; Highlights:</span>
+              <!-- Populated dynamically -->
+            </div>
+            <span id="menu-results-count" class="text-xs font-medium text-stone-500">Showing 14 dishes</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Menu Cards Grid -->
+      <div id="menu-items-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+        <!-- Populated dynamically -->
+      </div>
+
+      <!-- Bottom Seamless Booking CTA Banner -->
+      <div class="bg-espresso-900 text-alabaster-50 rounded-2xl p-6 sm:p-8 border border-espresso-800 shadow-lg relative overflow-hidden flex flex-col md:flex-row items-start md:items-center justify-between gap-5">
+        <div class="absolute inset-0 opacity-20 pointer-events-none" style="background: radial-gradient(circle at 15% 50%, #D99B52 0%, transparent 60%);"></div>
+        <div class="relative z-10 max-w-xl">
+          <span class="text-[11px] uppercase tracking-[0.2em] text-amberwood-400 font-semibold">Experience the Open Oak Hearth</span>
+          <h3 class="font-serif text-2xl sm:text-3xl font-semibold text-white mt-1">Reserve a Table for Dinner</h3>
+          <p class="text-xs sm:text-sm text-alabaster-300 mt-1.5 leading-relaxed">
+            Pair our 32-day dry-aged cuts and hearth-roasted seafood with curated Old World wines or smoked craft cocktails.
+          </p>
+        </div>
+        <div class="relative z-10 flex flex-wrap items-center gap-3 shrink-0">
+          <button type="button" onclick="flagMenuNoteForBooking('Interested in Hearth Counter / Tasting Experience')"
+            class="px-4 py-3 rounded-xl border border-amberwood-400/60 bg-espresso-800 hover:bg-espresso-700 text-amberwood-400 text-xs sm:text-sm font-semibold transition cursor-pointer">
+            Book This Experience
+          </button>
+          <button type="button" onclick="switchTab('reserve')"
+            class="px-5 py-3 rounded-xl bg-amberwood-500 hover:bg-amberwood-400 text-espresso-950 text-xs sm:text-sm font-bold shadow-md transition cursor-pointer">
+            Select Date &amp; Table →
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== VIEW 3: ADMIN DASHBOARD ==================== -->
+    <div id="view-admin" class="hidden space-y-6 animate-fade-up">
+
+      <!-- Admin Control Header Bar -->
+      <div class="bg-espresso-900 text-alabaster-50 rounded-2xl shadow-lg border border-espresso-800 p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div>
+          <div class="flex flex-wrap items-center gap-2.5">
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> Authenticated Staff Session
+            </span>
+            <span id="admin-session-user" class="text-xs text-alabaster-300">admin@emberandoak.com</span>
+          </div>
+          <h2 class="font-serif text-2xl sm:text-3xl font-semibold text-white mt-1.5">Floor &amp; Reservations Command</h2>
+          <p class="text-xs text-alabaster-300 mt-0.5">Real-time table operations, seating transitions, waitlist dispatch, and walk-in assignments.</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          <!-- Active Date/Time Slot Context Controls -->
+          <div class="flex items-center gap-2 bg-espresso-950/70 p-2 rounded-xl border border-espresso-800">
+            <div>
+              <label for="admin-context-date" class="block text-[9px] uppercase tracking-wider text-amberwood-400 font-semibold">Service Date</label>
+              <input type="date" id="admin-context-date" class="bg-transparent text-xs font-semibold text-white focus:outline-none" />
+            </div>
+            <div class="h-6 w-px bg-espresso-800"></div>
+            <div>
+              <label for="admin-context-time" class="block text-[9px] uppercase tracking-wider text-amberwood-400 font-semibold">Slot View</label>
+              <select id="admin-context-time" class="bg-espresso-900 text-xs font-semibold text-white rounded px-1.5 py-0.5 focus:outline-none">
+                <option value="12:00">12:00 PM</option>
+                <option value="12:30">12:30 PM</option>
+                <option value="13:00">1:00 PM</option>
+                <option value="13:30">1:30 PM</option>
+                <option value="14:00">2:00 PM</option>
+                <option value="14:30">2:30 PM</option>
+                <option value="17:30">5:30 PM</option>
+                <option value="18:00">6:00 PM</option>
+                <option value="18:30">6:30 PM</option>
+                <option value="19:00" selected>7:00 PM</option>
+                <option value="19:30">7:30 PM</option>
+                <option value="20:00">8:00 PM</option>
+                <option value="20:30">8:30 PM</option>
+                <option value="21:00">9:00 PM</option>
+                <option value="21:30">9:30 PM</option>
+                <option value="22:00">10:00 PM</option>
+              </select>
+            </div>
+          </div>
+
+          <button onclick="openWalkInModal()" class="px-4 py-2.5 rounded-xl bg-amberwood-500 hover:bg-amberwood-400 text-espresso-950 font-bold text-xs shadow-sm transition flex items-center gap-1.5 cursor-pointer">
+            <span>+ Walk-In Booking</span>
+          </button>
+
+          <button onclick="logoutAdmin()" class="px-3.5 py-2.5 rounded-xl bg-espresso-800 hover:bg-rose-700 text-alabaster-200 hover:text-white border border-espresso-700 text-xs font-semibold transition cursor-pointer">
+            Logout
+          </button>
+        </div>
+      </div>
+
+      <!-- Live KPI Summary Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white rounded-2xl p-4 sm:p-5 border border-alabaster-300/80 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-stone-500">Active Bookings</span>
+            <span class="w-8 h-8 rounded-lg bg-amberwood-500/15 text-amberwood-600 flex items-center justify-center font-serif font-bold text-base">R</span>
+          </div>
+          <p id="kpi-total-bookings" class="font-serif text-3xl font-bold text-espresso-900 mt-2">0</p>
+          <p id="kpi-bookings-sub" class="text-xs text-stone-500 mt-1">Confirmed &amp; seated on selected date</p>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 sm:p-5 border border-alabaster-300/80 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-stone-500">Expected Covers</span>
+            <span class="w-8 h-8 rounded-lg bg-sage-500/15 text-sage-600 flex items-center justify-center font-serif font-bold text-base">G</span>
+          </div>
+          <p id="kpi-total-covers" class="font-serif text-3xl font-bold text-espresso-900 mt-2">0</p>
+          <p id="kpi-covers-sub" class="text-xs text-stone-500 mt-1">Total guests scheduled for service</p>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 sm:p-5 border border-alabaster-300/80 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-stone-500">Slot Occupancy</span>
+            <span id="kpi-occ-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Live</span>
+          </div>
+          <p id="kpi-occupancy-rate" class="font-serif text-3xl font-bold text-espresso-900 mt-2">0%</p>
+          <div class="w-full h-1.5 bg-alabaster-200 rounded-full mt-2 overflow-hidden">
+            <div id="kpi-occupancy-bar" class="h-full bg-amberwood-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 sm:p-5 border border-alabaster-300/80 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-stone-500">Waitlist Queue</span>
+            <span class="w-8 h-8 rounded-lg bg-espresso-900 text-amberwood-400 flex items-center justify-center font-serif font-bold text-base">W</span>
+          </div>
+          <p id="kpi-waitlist-count" class="font-serif text-3xl font-bold text-espresso-900 mt-2">0</p>
+          <p id="kpi-waitlist-sub" class="text-xs text-stone-500 mt-1">Parties waiting for seating</p>
+        </div>
+      </div>
+
+      <!-- Admin Management Console Card -->
+      <div class="bg-white rounded-2xl shadow-sm border border-alabaster-300/80 overflow-hidden">
+        <!-- Admin Console Sub-Navigation -->
+        <div class="px-4 sm:px-6 pt-4 pb-3 bg-alabaster-50 border-b border-alabaster-200 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-1.5 bg-alabaster-200/70 p-1 rounded-xl border border-alabaster-300">
+            <button id="admin-tab-reservations" onclick="setAdminTab('reservations')" class="px-3.5 py-2 rounded-lg text-xs font-semibold transition bg-espresso-900 text-white shadow-sm cursor-pointer">
+              Reservations Manager
+            </button>
+            <button id="admin-tab-waitlist" onclick="setAdminTab('waitlist')" class="px-3.5 py-2 rounded-lg text-xs font-semibold transition text-espresso-700 hover:text-espresso-950 flex items-center gap-1.5 cursor-pointer">
+              <span>Waitlist Queue Command</span>
+              <span id="admin-wl-pill" class="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-amberwood-500 text-espresso-950">0</span>
+            </button>
+            <button id="admin-tab-tables" onclick="setAdminTab('tables')" class="px-3.5 py-2 rounded-lg text-xs font-semibold transition text-espresso-700 hover:text-espresso-950 cursor-pointer">
+              Table &amp; Floor Control
+            </button>
+          </div>
+
+          <span class="text-[11px] text-stone-500">All changes sync instantaneously with Customer Floor Plan &amp; Wait Time Estimator</span>
+        </div>
+
+        <!-- PANEL 1: RESERVATIONS MANAGER -->
+        <div id="admin-panel-reservations" class="p-4 sm:p-6 space-y-4">
+          <!-- Filters Bar -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3">
+            <div class="lg:col-span-4 relative">
+              <input type="text" id="admin-filter-search" oninput="renderAdminDashboard()" placeholder="Search RES code, guest name, phone, email..."
+                class="w-full rounded-xl border border-alabaster-300 bg-alabaster-50 pl-9 pr-3.5 py-2 text-xs text-espresso-900 focus:outline-none focus:ring-2 focus:ring-amberwood-500" />
+              <svg class="w-4 h-4 text-stone-400 absolute left-3 top-2.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+              </svg>
+            </div>
+            <div class="lg:col-span-2">
+              <select id="admin-filter-date-scope" onchange="renderAdminDashboard()" class="w-full rounded-xl border border-alabaster-300 bg-alabaster-50 px-3 py-2 text-xs font-medium text-espresso-900 focus:outline-none focus:ring-2 focus:ring-amberwood-500">
+                <option value="selected">Selected Date Only</option>
+                <option value="all">All Service Dates</option>
+              </select>
+            </div>
+            <div class="lg:col-span-3">
+              <select id="admin-filter-status" onchange="renderAdminDashboard()" class="w-full rounded-xl border border-alabaster-300 bg-alabaster-50 px-3 py-2 text-xs font-medium text-espresso-900 focus:outline-none focus:ring-2 focus:ring-amberwood-500">
+                <option value="all">All Statuses</option>
+                <option value="Confirmed">Confirmed</option>
+                <option value="Seated">Seated</option>
+                <option value="Completed">Completed</option>
+                <option value="Cancelled">Cancelled</option>
+              </select>
+            </div>
+            <div class="lg:col-span-3">
+              <select id="admin-filter-zone" onchange="renderAdminDashboard()" class="w-full rounded-xl border border-alabaster-300 bg-alabaster-50 px-3 py-2 text-xs font-medium text-espresso-900 focus:outline-none focus:ring-2 focus:ring-amberwood-500">
+                <option value="all">All Seating Zones</option>
+                <option value="Window Booths">Window Booths</option>
+                <option value="Main Dining Room">Main Dining Room</option>
+                <option value="Heated Terrace">Heated Terrace</option>
+                <option value="Private Alcove">Private Alcove</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Responsive Reservations Table -->
+          <div class="overflow-x-auto rounded-xl border border-alabaster-300">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-alabaster-100 border-b border-alabaster-300 text-[10px] uppercase tracking-wider text-espresso-700 font-bold">
+                  <th class="py-3 px-3.5">Code &amp; Slot</th>
+                  <th class="py-3 px-3.5">Guest &amp; Contact</th>
+                  <th class="py-3 px-3.5">Party</th>
+                  <th class="py-3 px-3.5">Assigned Table</th>
+                  <th class="py-3 px-3.5">Status</th>
+                  <th class="py-3 px-3.5 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="admin-reservations-tbody" class="divide-y divide-alabaster-200 text-xs">
+                <!-- Populated dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- PANEL 2: WAITLIST QUEUE COMMAND -->
+        <div id="admin-panel-waitlist" class="hidden p-4 sm:p-6 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-alabaster-200">
+            <div>
+              <h3 class="font-serif text-xl font-semibold text-espresso-900">Active Digital Waitlist Queue</h3>
+              <p class="text-xs text-stone-500">Notify guests when a table opens or seat them directly onto an available compatible table.</p>
+            </div>
+          </div>
+
+          <div id="admin-waitlist-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <!-- PANEL 3: TABLE & FLOOR CONTROL -->
+        <div id="admin-panel-tables" class="hidden p-4 sm:p-6 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-alabaster-200">
+            <div>
+              <h3 class="font-serif text-xl font-semibold text-espresso-900">Dining Room Tables &amp; Availability Control</h3>
+              <p class="text-xs text-stone-500">Inspect live slot status or toggle maintenance/VIP holds to block tables from online bookings.</p>
+            </div>
+            <span id="admin-tables-slot-label" class="text-xs font-semibold px-3 py-1 rounded-full bg-alabaster-100 border border-alabaster-300 text-espresso-800">
+              Viewing Slot
+            </span>
+          </div>
+
+          <div id="admin-tables-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+  </main>
+
+  <!-- ==================== MODAL 3: ADMIN LOGIN MODAL ==================== -->
+  <div id="modal-admin-login" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-espresso-950/80 backdrop-blur-sm">
+    <div class="bg-white rounded-2xl max-w-md w-full overflow-hidden shadow-2xl border border-alabaster-300 animate-fade-up">
+      <div class="bg-espresso-900 px-6 py-6 text-center relative border-b border-espresso-800">
+        <button onclick="closeAdminLoginModal()" class="absolute right-4 top-4 text-alabaster-300 hover:text-white text-sm font-bold cursor-pointer">✕</button>
+        <div class="w-12 h-12 rounded-2xl bg-amberwood-500/20 border border-amberwood-400 text-amberwood-400 flex items-center justify-center mx-auto mb-3">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+          </svg>
+        </div>
+        <span class="text-[10px] uppercase tracking-[0.2em] text-amberwood-400 font-semibold">Staff &amp; Maître D’ Access</span>
+        <h3 class="font-serif text-2xl font-semibold text-white mt-0.5">Admin Portal Login</h3>
+      </div>
+
+      <form id="admin-login-form" class="p-6 space-y-4">
+        <!-- Demo Credentials Helper Box -->
+        <div class="bg-alabaster-100 rounded-xl p-3.5 border border-alabaster-300 flex items-center justify-between gap-3">
+          <div class="text-xs">
+            <span class="block font-bold text-espresso-900 uppercase tracking-wider text-[10px]">Demo Staff Credentials</span>
+            <span class="block text-espresso-700 font-mono mt-0.5">admin@emberandoak.com</span>
+            <span class="block text-espresso-700 font-mono">PIN: ember2026</span>
+          </div>
+          <button type="button" onclick="autoFillAdminCredentials()" class="shrink-0 px-3 py-1.5 rounded-lg bg-espresso-900 hover:bg-amberwood-500 hover:text-espresso-950 text-amberwood-400 text-xs font-semibold transition cursor-pointer">
+            Auto-Fill
+          </button>
+        </div>
+
+        <div>
+          <label for="admin-email-input" class="block text-xs font-semibold text-espresso-800 mb-1">Staff Email</label>
+          <input type="email" id="admin-email-input" required placeholder="admin@emberandoak.com"
+            class="w-full rounded-xl border border-alabaster-300 bg-alabaster-50 px-3.5 py-2.5 text-sm text-espresso-900 focus:outline-none focus:ring-2 focus:ring-amberwood-500" />
+        </div>
+
+        <div>
+          <label for="admin-pass-input" class="block text-xs font-semibold text-espresso-800 mb-1">Access PIN / Password</label>
+          <input type="password" id="admin-pass-input" required placeholder="•••••••••"
+            class="w-full rounded-xl border border-alabaster-300 bg-alabaster-50 px-3.5 py-2.5 text-sm text-espresso-900 focus:outline-none focus:ring-2 focus:ring-amberwood-500" />
+        </div>
+
+        <p id="admin-login-error" class="hidden text-xs text-rose-600 font-medium bg-rose-50 border border-rose-200 rounded-lg px-3 py-2">
+          Invalid credentials. Use admin@emberandoak.com and ember2026.
+        </p>
+
+        <div class="flex gap-2.5 pt-1">
+          <button type="button" onclick="closeAdminLoginModal()" class="flex-1 py-2.5 px-4 rounded-xl border border-alabaster-300 text-xs sm:text-sm font-semibold text-espresso-800 hover:bg-alabaster-100 transition cursor-pointer">
+            Cancel
+          </button>
+          <button type="submit" class="flex-1 py-2.5 px-4 rounded-xl bg-espresso-900 hover:bg-espresso-800 text-white text-xs sm:text-sm font-semibold shadow-md transition cursor-pointer">
+            Sign In to Console
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 4: ADMIN WALK-IN BOOKING MODAL ==================== -->
+  <div id="modal-walkin" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-espresso-950/80 backdrop-blur-sm">
+    <div class="bg-white rounded-2xl max-w-md w-full overflow-hidden shadow-2xl border border-alabaster-300 animate-fade-up">
+      <div class="bg-espresso-900 px-6 py-5 flex items-center justify-between border-b border-espresso-800">
+        <div>
+          <span class="text-[10px] uppercase tracking-widest text-amberwood-400 font-semibold">Host Stand Quick Entry</span>
+          <h3 class="font-serif text-xl font-semibold text-white">New Walk-In Booking</h3>
+        </div>
+        <button onclick="closeWalkInModal()" class="text-alabaster-300 hover:text-white text-sm font-bold cursor-pointer">✕</button>
+      </div>
+
+      <form id="walkin-form" class="p-6 space-y-3.5">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="wi-date" class="block text-xs font-semibold text-espresso-800 mb-1">Date</label>
+            <input type="date" id="wi-date" required onchange="refreshWalkInTableOptions()"
+              class="w-full rounded-xl border border-alabaster-300 bg-alabaster-50 px-3 py-2 text-xs font-medium text-espresso-900" />
+          </div>
+          <div>
+            <label for="wi-time" class="block text-xs font-semibold text-espresso-800 mb-1">Time Slot</label>
+            <select id="wi-time" onchange="refreshWalkInTableOptions()"
+              class="w-full rounded-xl border border-alabaster-300 bg-alabaster-50 px-3 py-2 text-xs font-medium text-espresso-900">
+              <option value="12:00">12:00 PM</option>
+              <option value="12:30">12:30 PM</option>
+              <option value="13:00">1:00 PM</option>
+              <option value="13:30">1:30 PM</option>
+              <option value="14:00">2:00 PM</option>
+              <option value="14:30">2:30 PM</option>
+              <option value="17:30">5:30 PM</option>
+              <option value="18:00">6:00 PM</option>
+              <option value="18:30">6:30 PM</option>
+              <option value="19:00">7:00 PM</option>
+              <option value="19:30">7:30 PM</option>
+              <option value="20:00">8:00 PM</option>
+              <option value="20:30">8:30 PM</option>
+              <option value="21:00">9:00 PM</option>
+              <option value="21:30">9:30 PM</option>
+              <option value="22:00">10:00 PM</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="wi-guests" class="block text-xs font-semibold text-espresso-800 mb-1">Party Size</label>
+            <select id="wi-guests" onchange="refreshWalkInTableOptions()"
+              class="w-full rounded-xl border border-alabaster-300 bg-alabaster-50 px-3 py-2 text-xs font-medium text-espresso-900">
+              <option value="1">1 Guest</option>
+              <option value="2" selected>2 Guests</option>
+              <option value="3">3 Guests</option>
+              <option value="4">4 Guests</option>
+              <option value="5">5 Guests</option>
+              <option value="6">6 Guests</option>
+              <option value="8">8 Guests</option>
+              <option value="10">10 Guests</option>
+            </select>
+          </div>
+          <div>
+            <label for="wi-status" class="block text-xs font-semibold text-espresso-800 mb-1">Initial Status</label>
+            <select id="wi-status"
+              class="w-full rounded-xl border border-alabaster-300 bg-alabaster-50 px-3 py-2 text-xs font-medium text-espresso-900">
+              <option value="Seated" selected>Seated Immediately</option>
+              <option value="Confirmed">Confirmed (Arriving)</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label for="wi-table" class="block text-xs font-semibold text-espresso-800 mb-1">Assign Available Table <span class="text-rose-600">*</span></label>
+          <select id="wi-table" required
+            class="w-full rounded-xl border border-alabaster-300 bg-alabaster-50 px-3 py-2 text-xs font-semibold text-espresso-900">
+          </select>
+        </div>
+
+        <div>
+          <label for="wi-name" class="block text-xs font-semibold text-espresso-800 mb-1">Guest Name <span class="text-rose-600">*</span></label>
+          <input type="text" id="wi-name" required placeholder="e.g., Walk-In Party / Liam Vance"
+            class="w-full rounded-xl border border-alabaster-300 bg-alabaster-50 px-3.5 py-2 text-xs text-espresso-900" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="wi-phone" class="block text-xs font-semibold text-espresso-800 mb-1">Phone <span class="text-stone-400 font-normal">(Optional)</span></label>
+            <input type="tel" id="wi-phone" placeholder="+44 7700 900111"
+              class="w-full rounded-xl border border-alabaster-300 bg-alabaster-50 px-3 py-2 text-xs text-espresso-900" />
+          </div>
+          <div>
+            <label for="wi-notes" class="block text-xs font-semibold text-espresso-800 mb-1">Notes <span class="text-stone-400 font-normal">(Optional)</span></label>
+            <input type="text" id="wi-notes" placeholder="Bar tab transfer, etc."
+              class="w-full rounded-xl border border-alabaster-300 bg-alabaster-50 px-3 py-2 text-xs text-espresso-900" />
+          </div>
+        </div>
+
+        <div class="flex gap-2.5 pt-2">
+          <button type="button" onclick="closeWalkInModal()" class="flex-1 py-2.5 px-4 rounded-xl border border-alabaster-300 text-xs font-semibold text-espresso-800 hover:bg-alabaster-100 cursor-pointer">
+            Cancel
+          </button>
+          <button type="submit" class="flex-1 py-2.5 px-4 rounded-xl bg-amberwood-500 hover:bg-amberwood-600 text-espresso-950 text-xs font-bold shadow-sm cursor-pointer">
+            Create &amp; Seat Walk-In
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 5: ADMIN SEAT WAITLIST GUEST MODAL ==================== -->
+  <div id="modal-seat-waitlist" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-espresso-950/80 backdrop-blur-sm">
+    <div class="bg-white rounded-2xl max-w-md w-full overflow-hidden shadow-2xl border border-alabaster-300 animate-fade-up">
+      <div class="bg-espresso-900 px-6 py-5 flex items-center justify-between border-b border-espresso-800">
+        <div>
+          <span class="text-[10px] uppercase tracking-widest text-amberwood-400 font-semibold">Waitlist Conversion</span>
+          <h3 class="font-serif text-xl font-semibold text-white">Seat Waitlist Party</h3>
+        </div>
+        <button onclick="closeSeatWaitlistModal()" class="text-alabaster-300 hover:text-white text-sm font-bold cursor-pointer">✕</button>
+      </div>
+
+      <div class="p-6 space-y-4">
+        <div id="seat-wl-summary" class="bg-alabaster-100 rounded-xl p-3.5 border border-alabaster-300 text-xs space-y-1">
+          <!-- Populated dynamically -->
+        </div>
+
+        <div>
+          <label for="seat-wl-table-select" class="block text-xs font-semibold text-espresso-800 mb-1.5">Select Available Compatible Table</label>
+          <select id="seat-wl-table-select" class="w-full rounded-xl border border-alabaster-300 bg-alabaster-50 px-3.5 py-2.5 text-xs font-semibold text-espresso-900">
+          </select>
+        </div>
+
+        <div>
+          <label for="seat-wl-status-select" class="block text-xs font-semibold text-espresso-800 mb-1.5">Booking Status</label>
+          <select id="seat-wl-status-select" class="w-full rounded-xl border border-alabaster-300 bg-alabaster-50 px-3.5 py-2.5 text-xs font-semibold text-espresso-900">
+            <option value="Seated" selected>Seated Now</option>
+            <option value="Confirmed">Confirmed (Holding Table)</option>
+          </select>
+        </div>
+
+        <div class="flex gap-2.5 pt-2">
+          <button type="button" onclick="closeSeatWaitlistModal()" class="flex-1 py-2.5 px-4 rounded-xl border border-alabaster-300 text-xs font-semibold text-espresso-800 hover:bg-alabaster-100 cursor-pointer">
+            Cancel
+          </button>
+          <button type="button" id="btn-confirm-seat-wl" onclick="confirmSeatWaitlistGuest()" class="flex-1 py-2.5 px-4 rounded-xl bg-sage-600 hover:bg-sage-500 text-white text-xs font-bold shadow-sm cursor-pointer">
+            Convert to Reservation
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 1: BOOKING / WAITLIST CONFIRMATION ==================== -->
+  <div id="modal-confirmation" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-espresso-950/75 backdrop-blur-sm">
+    <div class="bg-white rounded-2xl max-w-md w-full overflow-hidden shadow-2xl border border-alabaster-300 animate-fade-up">
+      <div class="bg-espresso-900 px-6 py-6 text-center relative">
+        <div id="modal-conf-icon" class="w-12 h-12 rounded-full bg-sage-500/20 border border-sage-500 text-emerald-400 flex items-center justify-center mx-auto mb-3">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+          </svg>
+        </div>
+        <h3 id="modal-conf-title" class="font-serif text-2xl font-semibold text-white">Table Reserved</h3>
+        <p id="modal-conf-subtitle" class="text-xs text-alabaster-300 mt-1">We look forward to welcoming you to Ember &amp; Oak.</p>
+      </div>
+
+      <div class="p-6 space-y-4">
+        <div class="bg-alabaster-100 rounded-xl p-3.5 border border-alabaster-300 flex items-center justify-between">
+          <div>
+            <span id="modal-conf-code-label" class="block text-[10px] uppercase tracking-wider text-stone-500 font-semibold">Confirmation Code</span>
+            <span id="modal-conf-code" class="font-mono text-lg font-bold text-espresso-900">RES-0000</span>
+          </div>
+          <button onclick="copyConfCode()" id="btn-copy-code" class="px-3 py-1.5 rounded-lg bg-white border border-alabaster-300 text-xs font-semibold text-espresso-800 hover:bg-alabaster-50 transition cursor-pointer">
+            Copy Code
+          </button>
+        </div>
+
+        <div id="modal-conf-details" class="text-sm text-espresso-800 space-y-2 border-t border-b border-alabaster-200 py-3.5">
+          <!-- Populated dynamically -->
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-2.5 pt-1">
+          <button id="modal-btn-view-manage" onclick="closeConfirmationModal(); switchTab('manage');" class="flex-1 py-2.5 px-4 rounded-xl bg-espresso-900 text-white text-xs sm:text-sm font-semibold hover:bg-espresso-800 transition cursor-pointer">
+            View My Reservations
+          </button>
+          <button onclick="closeConfirmationModal()" class="flex-1 py-2.5 px-4 rounded-xl border border-alabaster-300 text-espresso-800 text-xs sm:text-sm font-semibold hover:bg-alabaster-100 transition cursor-pointer">
+            Done
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 2: CANCEL CONFIRMATION PROMPT ==================== -->
+  <div id="modal-cancel" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-espresso-950/75 backdrop-blur-sm">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-alabaster-300 animate-fade-up">
+      <div class="w-11 h-11 rounded-full bg-rose-100 text-rose-700 flex items-center justify-center mb-4">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
+        </svg>
+      </div>
+      <h3 class="font-serif text-xl font-semibold text-espresso-900">Cancel Reservation?</h3>
+      <p id="cancel-modal-text" class="text-xs sm:text-sm text-espresso-700 mt-1.5 leading-relaxed">
+        Are you sure you want to release this table? This action cannot be undone.
+      </p>
+      <div class="mt-5 flex gap-2.5">
+        <button onclick="closeCancelModal()" class="flex-1 py-2.5 px-4 rounded-xl border border-alabaster-300 text-xs sm:text-sm font-semibold text-espresso-800 hover:bg-alabaster-100 transition cursor-pointer">
+          Keep Booking
+        </button>
+        <button id="btn-confirm-cancel" class="flex-1 py-2.5 px-4 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs sm:text-sm font-semibold transition cursor-pointer">
+          Yes, Cancel
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Banner -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2.5 bg-espresso-900 text-white px-4 py-3 rounded-xl shadow-xl border border-espresso-700 text-xs sm:text-sm font-medium">
+    <span class="w-2 h-2 rounded-full bg-amberwood-400"></span>
+    <span id="toast-message">Notification</span>
+  </div>
+
+  <!-- Footer -->
+  <footer class="bg-espresso-950 text-alabaster-300 border-t border-espresso-800 py-6 mt-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+      <span class="font-serif text-base text-white">Ember &amp; Oak Bistro</span>
+      <span>14 Quayside Promenade, Salford • Open Daily 12:00 PM – 10:30 PM</span>
+    </div>
+  </footer>
+
+  <script>
+    // =========================================================================
+    // 1. RESTAURANT FLOOR PLAN CONFIGURATION & STATE
+    // =========================================================================
+    const TABLES = [
+      // Window Booths
+      { id: 'T1', number: 'Table 01', zone: 'Window Booths', zoneKey: 'window', capacity: 2, perk: 'Panoramic Quayside Window' },
+      { id: 'T2', number: 'Table 02', zone: 'Window Booths', zoneKey: 'window', capacity: 2, perk: 'Intimate Sunset Window' },
+      { id: 'T3', number: 'Table 03', zone: 'Window Booths', zoneKey: 'window', capacity: 4, perk: 'Plush Velvet Window Booth' },
+      // Main Dining Room
+      { id: 'T4', number: 'Table 04', zone: 'Main Dining Room', zoneKey: 'main', capacity: 2, perk: 'Near Sommelier Station' },
+      { id: 'T5', number: 'Table 05', zone: 'Main Dining Room', zoneKey: 'main', capacity: 4, perk: 'Central Bistro Atmosphere' },
+      { id: 'T6', number: 'Table 06', zone: 'Main Dining Room', zoneKey: 'main', capacity: 4, perk: 'View of Open Oak Hearth' },
+      { id: 'T7', number: 'Table 07', zone: 'Main Dining Room', zoneKey: 'main', capacity: 6, perk: 'Round Harvest Table' },
+      // Terrace / Patio
+      { id: 'T8', number: 'Table 08', zone: 'Heated Terrace', zoneKey: 'terrace', capacity: 2, perk: 'Lantern-Lit Outdoor Patio' },
+      { id: 'T9', number: 'Table 09', zone: 'Heated Terrace', zoneKey: 'terrace', capacity: 4, perk: 'Covered Garden Pergola' },
+      // Private Corner
+      { id: 'T10', number: 'Table 10', zone: 'Private Alcove', zoneKey: 'private', capacity: 6, perk: 'Quiet Secluded Corner' },
+      { id: 'T11', number: 'Table 11', zone: 'Private Alcove', zoneKey: 'private', capacity: 10, perk: 'Chef’s Long Oak Banquet' },
+      { id: 'T12', number: 'Table 12', zone: 'Private Alcove', zoneKey: 'private', capacity: 4, perk: 'Sommelier Cellar Booth' }
+    ];
+
+    const STORAGE_KEY = 'ember_oak_reservations_v1';
+    const WAITLIST_STORAGE_KEY = 'ember_oak_waitlist_v1';
+    const BLOCKED_TABLES_STORAGE_KEY = 'ember_oak_blocked_tables_v1';
+    const ADMIN_SESSION_KEY = 'ember_oak_admin_session_v1';
+
+    const MENU_CATEGORIES = [
+      'All',
+      'Starters & Small Plates',
+      'Wood-Fired Mains',
+      'Hearth Sides',
+      'Desserts',
+      'Signature Cocktails & Wine'
+    ];
+
+    const DIETARY_FILTERS = [
+      { key: 'Chef\'s Signature', label: '★ Chef’s Signature' },
+      { key: 'Vegetarian', label: 'Vegetarian' },
+      { key: 'Vegan', label: 'Vegan' },
+      { key: 'Gluten-Free', label: 'Gluten-Free' }
+    ];
+
+    const MENU_ITEMS = [
+      // Starters & Small Plates
+      {
+        id: 'M1',
+        name: 'Charred Bone Marrow & Sourdough',
+        category: 'Starters & Small Plates',
+        price: '£14.50',
+        description: 'Roasted beef shin marrow glazed with aged sherry, pickled shallot & parsley gremolata, served alongside blistering hearth-charred country sourdough.',
+        hearthNote: 'Blistered over white-hot oak coals for 6 minutes',
+        tags: ['Chef\'s Signature']
+      },
+      {
+        id: 'M2',
+        name: 'Ember-Baked Heritage Beetroot Tartare',
+        category: 'Starters & Small Plates',
+        price: '£12.00',
+        description: 'Salt-and-ash baked ruby & golden beets, whipped Somerset goat’s curd, toasted hazelnuts, and aged blackberry vinegar reduction.',
+        hearthNote: 'Slow-buried in cooling birch embers for 2 hours',
+        tags: ['Vegetarian', 'Gluten-Free']
+      },
+      {
+        id: 'M3',
+        name: 'Hand-Dived Orkney Scallops',
+        category: 'Starters & Small Plates',
+        price: '£18.50',
+        description: 'Seared in the shell with smoked sea-salt cultured butter, crispy pancetta crumb, and charred lemon oil.',
+        hearthNote: 'Flash-roasted directly on cast-iron hearth grates',
+        tags: ['Chef\'s Signature', 'Gluten-Free']
+      },
+      // Wood-Fired Mains
+      {
+        id: 'M4',
+        name: '32-Day Dry-Aged Ribeye (12oz)',
+        category: 'Wood-Fired Mains',
+        price: '£38.00',
+        description: 'Grass-fed Yorkshire ribeye seared over seasoned English oak, served with roasted garlic confit, watercress, and smoked bone-marrow jus.',
+        hearthNote: 'Wood-grilled over 450°C seasoned oak logs',
+        tags: ['Chef\'s Signature', 'Gluten-Free']
+      },
+      {
+        id: 'M5',
+        name: 'Wood-Roasted Wild Sea Bass',
+        category: 'Wood-Fired Mains',
+        price: '£29.50',
+        description: 'Line-caught Cornish sea bass fillet with crispy skin, braised fennel, samphire, saffron mussels, and charred coastal herb velouté.',
+        hearthNote: 'Cedar-plank finished in the brick wood oven',
+        tags: ['Gluten-Free']
+      },
+      {
+        id: 'M6',
+        name: 'Hearth-Charred Cauliflower Steak',
+        category: 'Wood-Fired Mains',
+        price: '£21.00',
+        description: 'Thick-cut Romanesco & white cauliflower glazed with harissa and maple, set over velvety butterbean purée, pomegranate, and toasted dukkah.',
+        hearthNote: 'Char-roasted over aromatic applewood smoke',
+        tags: ['Vegetarian', 'Vegan', 'Gluten-Free']
+      },
+      {
+        id: 'M7',
+        name: 'Smoked Duck Breast & Spiced Plum',
+        category: 'Wood-Fired Mains',
+        price: '£28.00',
+        description: 'Gressingham duck breast cold-smoked in-house and crisped over embers, accompanied by charred radicchio, celeriac fondant, and damson jus.',
+        hearthNote: 'Cold-smoked over cherrywood chips before searing',
+        tags: ['Chef\'s Signature', 'Gluten-Free']
+      },
+      // Hearth Sides
+      {
+        id: 'M8',
+        name: 'Ember-Roasted Heritage Carrots',
+        category: 'Hearth Sides',
+        price: '£6.50',
+        description: 'Heirloom rainbow carrots blistered in brown butter and thyme, finished with crushed pistachio and flaky Maldon sea salt.',
+        hearthNote: 'Roasted in cast-iron skillets at the hearth edge',
+        tags: ['Vegetarian', 'Gluten-Free']
+      },
+      {
+        id: 'M9',
+        name: 'Triple-Cooked Beef Dripping & Rosemary Chips',
+        category: 'Hearth Sides',
+        price: '£6.00',
+        description: 'Hand-cut Maris Piper potatoes crisped until golden, tossed with wood-smoked sea salt and crispy rosemary needles.',
+        hearthNote: 'Finished with hearth-smoked rosemary oil',
+        tags: ['Gluten-Free']
+      },
+      {
+        id: 'M10',
+        name: 'Charred Hispi Cabbage & Truffle Pangrattato',
+        category: 'Hearth Sides',
+        price: '£7.00',
+        description: 'Sweetheart cabbage halved and blackened over open flame, dressed with cold-pressed rapeseed emulsion and crispy sourdough herb crumb.',
+        hearthNote: 'Direct flame-kissed for smoky caramelized edges',
+        tags: ['Vegetarian', 'Vegan']
+      },
+      // Desserts
+      {
+        id: 'M11',
+        name: 'Smoked Honey & Fig Tart',
+        category: 'Desserts',
+        price: '£10.50',
+        description: 'Crisp caramelized puff pastry layered with vanilla bean mascarpone, roasted Black Mission figs, and warm heather honey smoked tableside.',
+        hearthNote: 'Baked in the stone deck oven & oak-smoke infused',
+        tags: ['Chef\'s Signature', 'Vegetarian']
+      },
+      {
+        id: 'M12',
+        name: '70% Dark Chocolate & Salted Espresso Pot',
+        category: 'Desserts',
+        price: '£9.50',
+        description: 'Velvety single-origin dark chocolate ganache infused with roasted espresso beans, topped with coconut Chantilly and cacao nib brittle.',
+        hearthNote: 'Slow-set with ember-toasted cacao nibs',
+        tags: ['Vegetarian', 'Vegan', 'Gluten-Free']
+      },
+      // Signature Cocktails & Wine
+      {
+        id: 'M13',
+        name: 'Smoked Old Fashioned',
+        category: 'Signature Cocktails & Wine',
+        price: '£13.50',
+        description: 'Small-batch Kentucky bourbon, demerara ember syrup, Angostura & charred orange bitters, smoked under glass with toasted oak chips.',
+        hearthNote: 'Infused tableside with charred white-oak smoke',
+        tags: ['Chef\'s Signature', 'Vegan', 'Gluten-Free']
+      },
+      {
+        id: 'M14',
+        name: '2019 Rioja Reserva, Bodegas Muga (Glass / Bottle)',
+        category: 'Signature Cocktails & Wine',
+        price: '£11.50 / £54',
+        description: 'Aged in French and American oak casks; rich notes of dark plum, cedar spice, vanilla bean, and velvety tannins tailored for hearth-grilled meats.',
+        hearthNote: 'Sommelier pairing for Wood-Fired Mains',
+        tags: ['Vegetarian', 'Vegan', 'Gluten-Free']
+      }
+    ];
+
+    const ADMIN_CREDENTIALS = {
+      email: 'admin@emberandoak.com',
+      password: 'ember2026'
+    };
+// ... existing code ... -->
+    // Application State
+    let state = {
+      selectedDate: getFormattedDateOffset(0),
+      selectedTime: '19:00',
+      guestCount: 2,
+      selectedTableId: null,
+      layoutMode: 'map', // 'map' or 'list'
+      bookingMode: 'book', // 'book' or 'waitlist'
+      manageSubTab: 'confirmed', // 'confirmed' or 'waitlist'
+      adminTab: 'reservations', // 'reservations', 'waitlist', 'tables'
+      menuCategory: 'All',
+      menuDietary: null,
+      isAdminAuthenticated: false,
+      adminEmail: '',
+      blockedTableIds: [],
+      simulateFullHouse: false,
+      reservations: [],
+      waitlist: [],
+      pendingCancelId: null,
+      pendingCancelType: 'reservation', // 'reservation' or 'waitlist'
+      pendingSeatWaitlistId: null
+    };
+// ... existing code ... -->
+    // =========================================================================
+    // 7. OUR MENU PREVIEW & SEAMLESS BOOKING INTEGRATION
+    // =========================================================================
+    function setMenuCategory(category) {
+      state.menuCategory = category;
+      renderMenuView();
+    }
+
+    function toggleMenuDietary(dietaryKey) {
+      state.menuDietary = state.menuDietary === dietaryKey ? null : dietaryKey;
+      renderMenuView();
+    }
+
+    function flagMenuNoteForBooking(noteText) {
+      switchTab('reserve');
+      setBookingMode('book');
+      const notesEl = document.getElementById('guest-notes');
+      if (notesEl) {
+        const existing = notesEl.value.trim();
+        if (!existing.includes(noteText)) {
+          notesEl.value = existing ? `${existing}; ${noteText}` : noteText;
+        }
+        notesEl.focus();
+      }
+      showToast(`Added "${noteText}" to your reservation notes.`);
+    }
+
+    function renderMenuView() {
+      const catContainer = document.getElementById('menu-category-pills');
+      const dietContainer = document.getElementById('menu-dietary-pills');
+      const gridContainer = document.getElementById('menu-items-grid');
+      const countLabel = document.getElementById('menu-results-count');
+      if (!catContainer || !dietContainer || !gridContainer) return;
+
+      // Render Category Filter Pills
+      catContainer.innerHTML = MENU_CATEGORIES.map(cat => {
+        const active = state.menuCategory === cat;
+        return `
+          <button type="button" onclick="setMenuCategory('${cat.replace(/'/g, "\\'")}')"
+            class="px-3.5 py-2 rounded-xl text-xs font-semibold transition cursor-pointer ${
+              active
+                ? 'bg-espresso-900 text-white shadow-sm'
+                : 'bg-alabaster-100 text-espresso-800 hover:bg-alabaster-200 border border-alabaster-300/70'
+            }">
+            ${escapeHtml(cat)}
+          </button>
+        `;
+      }).join('');
+
+      // Render Dietary Filter Pills
+      const labelHtml = `<span class="text-[11px] font-bold uppercase tracking-wider text-stone-500 mr-1">Dietary &amp; Highlights:</span>`;
+      const dietButtonsHtml = DIETARY_FILTERS.map(df => {
+        const active = state.menuDietary === df.key;
+        return `
+          <button type="button" onclick="toggleMenuDietary('${df.key.replace(/'/g, "\\'")}')"
+            class="px-3 py-1 rounded-full text-[11px] font-semibold transition cursor-pointer border ${
+              active
+                ? 'bg-amberwood-500 text-espresso-950 border-amberwood-600 shadow-xs'
+                : 'bg-white text-espresso-700 border-alabaster-300 hover:border-amberwood-400'
+            }">
+            ${escapeHtml(df.label)}
+          </button>
+        `;
+      }).join('');
+
+      const clearDietHtml = state.menuDietary
+        ? `<button type="button" onclick="toggleMenuDietary('${state.menuDietary.replace(/'/g, "\\'")}')" class="text-[11px] font-semibold text-rose-700 hover:underline ml-1 cursor-pointer">Clear filter</button>`
+        : '';
+
+      dietContainer.innerHTML = labelHtml + dietButtonsHtml + clearDietHtml;
+
+      // Filter Menu Items
+      const filteredItems = MENU_ITEMS.filter(item => {
+        if (state.menuCategory !== 'All' && item.category !== state.menuCategory) return false;
+        if (state.menuDietary && !item.tags.includes(state.menuDietary)) return false;
+        return true;
+      });
+
+      if (countLabel) {
+        countLabel.textContent = `Showing ${filteredItems.length} ${filteredItems.length === 1 ? 'selection' : 'selections'}`;
+      }
+
+      if (filteredItems.length === 0) {
+        gridContainer.innerHTML = `
+          <div class="col-span-full bg-white rounded-2xl border border-dashed border-alabaster-300 p-10 text-center">
+            <p class="font-serif text-xl font-semibold text-espresso-900">No menu items match this filter combination</p>
+            <p class="text-xs text-stone-500 mt-1">Try switching categories or clearing the active dietary toggle.</p>
+            <button type="button" onclick="state.menuCategory='All'; state.menuDietary=null; renderMenuView();"
+              class="mt-4 px-4 py-2 rounded-xl bg-espresso-900 text-white text-xs font-semibold cursor-pointer">
+              Reset Menu Filters
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      gridContainer.innerHTML = filteredItems.map(item => {
+        const isSignature = item.tags.includes("Chef's Signature");
+        const badgesHtml = item.tags.map(tag => {
+          if (tag === "Chef's Signature") {
+            return `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amberwood-500/15 text-amberwood-600 border border-amberwood-400/40">★ Chef’s Signature</span>`;
+          }
+          if (tag === 'Vegan') {
+            return `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">Vegan</span>`;
+          }
+          if (tag === 'Vegetarian') {
+            return `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-sage-500/10 text-sage-600 border border-sage-500/30">Vegetarian</span>`;
+          }
+          return `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-stone-100 text-stone-700 border border-stone-200">${escapeHtml(tag)}</span>`;
+        }).join('');
+
+        return `
+          <article class="bg-white rounded-2xl border ${isSignature ? 'border-amberwood-400/60' : 'border-alabaster-300/80'} p-5 shadow-sm hover:shadow-md transition flex flex-col justify-between gap-4">
+            <div>
+              <div class="flex items-start justify-between gap-3">
+                <span class="text-[10px] uppercase tracking-wider font-bold text-stone-400">${escapeHtml(item.category)}</span>
+                <span class="font-serif text-lg font-bold text-amberwood-600 shrink-0">${escapeHtml(item.price)}</span>
+              </div>
+              <h3 class="font-serif text-xl font-semibold text-espresso-900 mt-1 leading-snug">${escapeHtml(item.name)}</h3>
+              <p class="text-xs text-espresso-700 mt-2 leading-relaxed">${escapeHtml(item.description)}</p>
+
+              <!-- Hearth / Preparation Note -->
+              <div class="mt-3 pt-2.5 border-t border-dashed border-alabaster-200 flex items-center gap-1.5 text-[11px] text-amberwood-600 font-medium">
+                <span class="w-1.5 h-1.5 rounded-full bg-amberwood-500 shrink-0"></span>
+                <span>${escapeHtml(item.hearthNote)}</span>
+              </div>
+            </div>
+
+            <div class="pt-2.5 border-t border-alabaster-200 flex items-center justify-between gap-2">
+              <div class="flex flex-wrap gap-1.5">
+                ${badgesHtml}
+              </div>
+              <button type="button" onclick="flagMenuNoteForBooking('Dish Interest: ${escapeHtml(item.name).replace(/'/g, "\\'")}')"
+                class="shrink-0 px-2.5 py-1 rounded-lg bg-alabaster-100 hover:bg-espresso-900 text-espresso-800 hover:text-white text-[11px] font-semibold transition cursor-pointer"
+                title="Add this dish to your booking notes">
+                + Note for Table
+              </button>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 8. UI NAVIGATION, HELPERS & EVENT LISTENERS
+    // =========================================================================
+    function switchTab(tab) {
+      if (tab === 'admin' && !state.isAdminAuthenticated) {
+        openAdminLoginModal();
+        return;
+      }
+
+      const viewReserve = document.getElementById('view-reserve');
+      const viewMenu = document.getElementById('view-menu');
+      const viewManage = document.getElementById('view-manage');
+      const viewAdmin = document.getElementById('view-admin');
+      const navReserve = document.getElementById('nav-reserve');
+      const navMenu = document.getElementById('nav-menu');
+      const navManage = document.getElementById('nav-manage');
+      const navAdmin = document.getElementById('nav-admin');
+
+      viewReserve.classList.add('hidden');
+      if (viewMenu) viewMenu.classList.add('hidden');
+      viewManage.classList.add('hidden');
+      viewAdmin.classList.add('hidden');
+
+      navReserve.className = 'px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-medium transition-all text-alabaster-200 hover:text-white cursor-pointer whitespace-nowrap';
+      if (navMenu) navMenu.className = 'px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-medium transition-all text-alabaster-200 hover:text-white cursor-pointer whitespace-nowrap';
+      navManage.className = 'px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-medium transition-all text-alabaster-200 hover:text-white flex items-center gap-2 cursor-pointer whitespace-nowrap';
+      navAdmin.className = 'px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-medium transition-all text-alabaster-200 hover:text-white flex items-center gap-1.5 border border-espresso-700/80 cursor-pointer whitespace-nowrap';
+
+      if (tab === 'reserve') {
+        viewReserve.classList.remove('hidden');
+        navReserve.className = 'px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-medium transition-all bg-amberwood-500 text-espresso-950 shadow-sm cursor-pointer whitespace-nowrap';
+        renderAll();
+      } else if (tab === 'menu') {
+        if (viewMenu) viewMenu.classList.remove('hidden');
+        if (navMenu) navMenu.className = 'px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-medium transition-all bg-amberwood-500 text-espresso-950 shadow-sm cursor-pointer whitespace-nowrap';
+        renderMenuView();
+      } else if (tab === 'manage') {
+        viewManage.classList.remove('hidden');
+        navManage.className = 'px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-medium transition-all bg-amberwood-500 text-espresso-950 shadow-sm flex items-center gap-2 cursor-pointer whitespace-nowrap';
+        renderReservationsList();
+        renderWaitlistEntriesList();
+      } else if (tab === 'admin') {
+        viewAdmin.classList.remove('hidden');
+        navAdmin.className = 'px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-emerald-500 text-espresso-950 shadow-sm flex items-center gap-1.5 cursor-pointer whitespace-nowrap';
+        renderAdminDashboard();
+      }
+    }
+// ... existing code ... -->
+    function renderAll() {
+      renderFloorPlan();
+      renderTableList();
+      renderWaitEstimateUI();
+      renderSelectedTableSummary();
+      renderReservationsList();
+      renderWaitlistEntriesList();
+      renderMenuView();
+      updateReservationBadge();
+      if (state.isAdminAuthenticated) {
+        renderAdminDashboard();
+      }
+    }
+// ... existing code ... -->
