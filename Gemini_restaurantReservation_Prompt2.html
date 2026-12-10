@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ember &amp; Oak — Stage 2: Waitlist &amp; Wait Estimator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; }
+  </style>
+</head>
+<body class="bg-stone-950 text-stone-100 min-h-screen">
+
+  <header class="border-b border-stone-800 bg-stone-900/90 sticky top-0 z-10">
+    <div class="max-w-6xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <span class="text-xs uppercase tracking-widest text-amber-400">Showcase v2 • Waitlist &amp; Wait Time Estimator</span>
+        <h1 class="text-2xl font-semibold text-white">Ember &amp; Oak</h1>
+      </div>
+      <nav class="flex gap-2">
+        <button onclick="switchTab('book')" id="nav-book" class="px-4 py-2 rounded-lg bg-amber-500 text-stone-950 font-medium text-sm">Book a Table</button>
+        <button onclick="switchTab('mine')" id="nav-mine" class="px-4 py-2 rounded-lg bg-stone-800 text-stone-200 hover:bg-stone-700 text-sm">My Reservations (<span id="res-count">0</span>)</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 py-8">
+    <section id="view-book" class="space-y-6">
+      <div class="bg-stone-900 border border-stone-800 rounded-2xl p-5 grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div>
+          <label class="block text-xs text-stone-400 mb-1">Date</label>
+          <input type="date" id="sel-date" class="w-full bg-stone-950 border border-stone-700 rounded-lg px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs text-stone-400 mb-1">Seating Time</label>
+          <select id="sel-time" class="w-full bg-stone-950 border border-stone-700 rounded-lg px-3 py-2 text-sm"></select>
+        </div>
+        <div>
+          <label class="block text-xs text-stone-400 mb-1">Guests</label>
+          <select id="sel-guests" class="w-full bg-stone-950 border border-stone-700 rounded-lg px-3 py-2 text-sm">
+            <option value="1">1 Guest</option>
+            <option value="2" selected>2 Guests</option>
+            <option value="3">3 Guests</option>
+            <option value="4">4 Guests</option>
+            <option value="6">6 Guests</option>
+            <option value="8">8 Guests</option>
+            <option value="10">10 Guests</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="lg:col-span-2 bg-stone-900 border border-stone-800 rounded-2xl p-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div class="flex items-center gap-3"><h2 class="text-lg font-semibold">Available Tables</h2><span id="wait-badge" class="text-xs px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">Est. Wait: 0 min</span></div><button onclick="toggleFullHouse()" id="btn-full" class="text-xs px-2.5 py-1 rounded-lg bg-stone-800 hover:bg-stone-700 text-stone-200">Simulate Full House: OFF</button>
+            <div class="flex gap-3 text-xs text-stone-400">
+              <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></i>Available</span>
+              <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></i>Selected</span>
+              <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full bg-rose-500/70 inline-block"></i>Booked</span>
+            </div>
+          </div>
+          <div id="table-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+        </div>
+
+        <div class="bg-stone-900 border border-stone-800 rounded-2xl p-5 h-fit">
+          <div class="flex items-center justify-between mb-3"><h2 class="text-lg font-semibold">Guest Details</h2><div class="inline-flex rounded-lg bg-stone-950 p-0.5 border border-stone-800 text-xs"><button type="button" onclick="setMode('reserve')" id="mode-reserve" class="px-2.5 py-1 rounded-md bg-amber-500 text-stone-950 font-medium">Reserve</button><button type="button" onclick="setMode('waitlist')" id="mode-waitlist" class="px-2.5 py-1 rounded-md text-stone-300">Waitlist</button></div></div>
+          <p id="selected-table-banner" class="text-xs text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-lg p-2.5 mb-4">Select an available table to continue.</p>
+          <form id="booking-form" class="space-y-3">
+            <input type="text" id="g-name" required placeholder="Full Name" class="w-full bg-stone-950 border border-stone-700 rounded-lg px-3 py-2 text-sm" />
+            <input type="email" id="g-email" required placeholder="Email Address" class="w-full bg-stone-950 border border-stone-700 rounded-lg px-3 py-2 text-sm" />
+            <input type="tel" id="g-phone" required placeholder="Phone Number" class="w-full bg-stone-950 border border-stone-700 rounded-lg px-3 py-2 text-sm" />
+            <textarea id="g-notes" rows="2" placeholder="Occasion or dietary notes (optional)" class="w-full bg-stone-950 border border-stone-700 rounded-lg px-3 py-2 text-sm"></textarea>
+            <button type="submit" id="btn-confirm" disabled class="w-full py-2.5 rounded-lg bg-amber-500 disabled:opacity-40 text-stone-950 font-semibold text-sm">Confirm Reservation</button>
+          </form>
+          <div id="confirmation-box" class="hidden mt-4 p-3.5 rounded-xl bg-emerald-950/60 border border-emerald-700/60 text-sm"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-mine" class="hidden space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h2 class="text-xl font-semibold">My Reservations</h2>
+        <input type="text" id="search-res" placeholder="Search by code, name, or email..." class="bg-stone-900 border border-stone-700 rounded-lg px-3 py-2 text-sm w-full sm:w-72" />
+      </div>
+      <div id="my-res-list" class="space-y-3"></div><h3 class="text-lg font-semibold pt-4">Active Waiting List</h3><div id="my-wl-list" class="space-y-3"></div>
+    </section>
+  </main>
+
+  <script>
+
+const TABLES = [
+  { id: 'T01', name: 'Table 01', zone: 'Window Booths', min: 2, max: 4 },
+  { id: 'T02', name: 'Table 02', zone: 'Window Booths', min: 2, max: 4 },
+  { id: 'T03', name: 'Table 03', zone: 'Main Dining Room', min: 2, max: 4 },
+  { id: 'T04', name: 'Table 04', zone: 'Main Dining Room', min: 2, max: 4 },
+  { id: 'T05', name: 'Table 05', zone: 'Main Dining Room', min: 4, max: 6 },
+  { id: 'T06', name: 'Table 06', zone: 'Main Dining Room', min: 4, max: 6 },
+  { id: 'T07', name: 'Table 07', zone: 'Heated Terrace', min: 2, max: 4 },
+  { id: 'T08', name: 'Table 08', zone: 'Heated Terrace', min: 2, max: 6 },
+  { id: 'T09', name: 'Table 09', zone: 'Private Alcove', min: 6, max: 10 },
+  { id: 'T10', name: 'Table 10', zone: 'Window Booths', min: 1, max: 2 }
+];
+const TIMES = ['12:00', '12:30', '13:00', '13:30', '14:00', '17:30', '18:00', '18:30', '19:00', '19:30', '20:00', '20:30', '21:00', '21:30'];
+
+    const STORAGE_KEY = 'eo_v2_reservations';
+    let selectedTableId = null;
+
+    function getReservations() {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) return JSON.parse(raw);
+      const today = new Date().toISOString().split('T')[0];
+      const seed = [{ code: 'RES-4102', tableId: 'T03', date: today, time: '19:00', guests: 2, name: 'Clara Vance', email: 'clara@example.com', phone: '+44 161 555 0142', notes: 'Anniversary' }];
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(seed));
+      return seed;
+    }
+    function saveReservations(list) { localStorage.setItem(STORAGE_KEY, JSON.stringify(list)); updateBadge(); }
+    function updateBadge() { document.getElementById('res-count').textContent = getReservations().length; }
+
+    function initControls() {
+      const d = document.getElementById('sel-date');
+      const today = new Date().toISOString().split('T')[0];
+      d.min = today; d.value = today;
+      const t = document.getElementById('sel-time');
+      t.innerHTML = TIMES.map(x => `<option value="${x}" ${x === '19:00' ? 'selected' : ''}>${x}</option>`).join('');
+      ['sel-date', 'sel-time', 'sel-guests'].forEach(id => document.getElementById(id).addEventListener('change', () => { selectedTableId = null; renderTables(); }));
+      document.getElementById('search-res').addEventListener('input', renderMyReservations);
+    }
+
+    
+    const WL_KEY = 'eo_v2_waitlist';
+    let fullHouseSim = false;
+    let bookingMode = 'reserve';
+    function getWaitlist() { return JSON.parse(localStorage.getItem(WL_KEY) || '[]'); }
+    function saveWaitlist(w) { localStorage.setItem(WL_KEY, JSON.stringify(w)); }
+    function toggleFullHouse() { fullHouseSim = !fullHouseSim; document.getElementById('btn-full').textContent = 'Simulate Full House: ' + (fullHouseSim ? 'ON' : 'OFF'); renderTables(); }
+    function setMode(m) {
+      bookingMode = m;
+      document.getElementById('mode-reserve').className = 'px-2.5 py-1 rounded-md ' + (m === 'reserve' ? 'bg-amber-500 text-stone-950 font-medium' : 'text-stone-300');
+      document.getElementById('mode-waitlist').className = 'px-2.5 py-1 rounded-md ' + (m === 'waitlist' ? 'bg-amber-500 text-stone-950 font-medium' : 'text-stone-300');
+      document.getElementById('btn-confirm').textContent = m === 'waitlist' ? 'Join Waiting List' : 'Confirm Reservation';
+      renderTables();
+    }
+    function calcWaitMinutes(date, time, guests, availCount) {
+      const queueAhead = getWaitlist().filter(w => w.date === date && w.time === time).length;
+      if (availCount > 0 && queueAhead === 0) return 0;
+      const baseTurn = guests <= 2 ? 45 : guests <= 4 ? 60 : 80;
+      const peak = (time >= '19:00' && time <= '20:30') ? 1.25 : 1.0;
+      const denom = Math.max(1, availCount || 2);
+      return Math.round(((queueAhead + 1) / denom) * baseTurn * peak);
+    }
+    function renderTables() {
+        
+      const date = document.getElementById('sel-date').value;
+      const time = document.getElementById('sel-time').value;
+      const guests = parseInt(document.getElementById('sel-guests').value, 10);
+      const bookedIds = new Set(getReservations().filter(r => r.date === date && r.time === time).map(r => r.tableId));
+      const grid = document.getElementById('table-grid');
+
+      grid.innerHTML = TABLES.map(tbl => {
+        const isBooked = fullHouseSim || bookedIds.has(tbl.id);
+        const fits = guests >= tbl.min && guests <= tbl.max;
+        const isSelected = selectedTableId === tbl.id;
+        let stateClass = 'border-emerald-700/60 bg-emerald-950/20 hover:border-emerald-400 cursor-pointer';
+        let statusLabel = 'Available';
+        if (isBooked) { stateClass = 'border-rose-900/60 bg-rose-950/20 opacity-60 cursor-not-allowed'; statusLabel = 'Booked'; }
+        else if (!fits) { stateClass = 'border-stone-800 bg-stone-950/60 opacity-45 cursor-not-allowed'; statusLabel = guests < tbl.min ? `Min ${tbl.min}` : `Max ${tbl.max}`; }
+        else if (isSelected) { stateClass = 'border-amber-400 bg-amber-500/15 cursor-pointer'; statusLabel = 'Selected'; }
+
+        const clickable = !isBooked && fits;
+        return `<div onclick="${clickable ? `selectTable('${tbl.id}')` : ''}" class="border ${stateClass} rounded-xl p-3.5 transition">
+          <div class="flex justify-between items-center">
+            <span class="font-semibold text-sm">${tbl.name}</span>
+            <span class="text-xs px-2 py-0.5 rounded bg-stone-800 text-stone-200">${statusLabel}</span>
+          </div>
+          <p class="text-xs text-stone-400 mt-1">${tbl.zone} • ${tbl.min}–${tbl.max} guests</p>
+        </div>`;
+      }).join('');
+
+      
+      const availCompatible = TABLES.filter(t => !fullHouseSim && !bookedIds.has(t.id) && guests >= t.min && guests <= t.max).length;
+      const waitMins = calcWaitMinutes(date, time, guests, availCompatible);
+      document.getElementById('wait-badge').textContent = waitMins === 0 ? 'Est. Wait: Immediate' : `Est. Wait: ~${waitMins} mins`;
+      const banner = document.getElementById('selected-table-banner');
+      if (bookingMode === 'waitlist') {
+        banner.textContent = `Joining waitlist for ${guests} guests on ${date} at ${time} (Est. wait: ~${Math.max(15, waitMins)} mins).`;
+        document.getElementById('btn-confirm').disabled = false;
+        return;
+      }
+        
+      const btn = document.getElementById('btn-confirm');
+      if (selectedTableId) {
+        const t = TABLES.find(x => x.id === selectedTableId);
+        banner.textContent = `Selected ${t.name} (${t.zone}) for ${guests} guests on ${date} at ${time}.`;
+        btn.disabled = false;
+      } else {
+        banner.textContent = 'Select an available table to continue.';
+        btn.disabled = true;
+      }
+    }
+
+    function selectTable(id) { selectedTableId = id; renderTables(); }
+
+    document.getElementById('booking-form').addEventListener('submit', e => {
+      e.preventDefault();
+      
+      if (bookingMode === 'waitlist') {
+        const code = 'WL-' + Math.floor(1000 + Math.random() * 9000);
+        const wl = getWaitlist();
+        const entry = {
+          code,
+          date: document.getElementById('sel-date').value,
+          time: document.getElementById('sel-time').value,
+          guests: parseInt(document.getElementById('sel-guests').value, 10),
+          name: document.getElementById('g-name').value.trim(),
+          email: document.getElementById('g-email').value.trim(),
+          phone: document.getElementById('g-phone').value.trim()
+        };
+        wl.push(entry); saveWaitlist(wl); e.target.reset();
+        const box = document.getElementById('confirmation-box');
+        box.classList.remove('hidden');
+        box.innerHTML = `<p class="font-semibold text-amber-300">Waitlist Pass: ${entry.code}</p><p class="text-xs text-stone-300 mt-1">Queue position #${wl.length} • ${entry.name} (${entry.guests} guests)</p>`;
+        return;
+      }
+      if (!selectedTableId) return;
+        
+      const code = 'RES-' + Math.floor(1000 + Math.random() * 9000);
+      const entry = {
+        code,
+        tableId: selectedTableId,
+        date: document.getElementById('sel-date').value,
+        time: document.getElementById('sel-time').value,
+        guests: parseInt(document.getElementById('sel-guests').value, 10),
+        name: document.getElementById('g-name').value.trim(),
+        email: document.getElementById('g-email').value.trim(),
+        phone: document.getElementById('g-phone').value.trim(),
+        notes: document.getElementById('g-notes').value.trim()
+      };
+      const list = getReservations();
+      list.unshift(entry);
+      saveReservations(list);
+      selectedTableId = null;
+      e.target.reset();
+      renderTables();
+      const box = document.getElementById('confirmation-box');
+      box.classList.remove('hidden');
+      box.innerHTML = `<p class="font-semibold text-emerald-300">Confirmed: ${entry.code}</p><p class="text-xs text-stone-300 mt-1">${entry.name} • ${entry.tableId} • ${entry.date} at ${entry.time}</p>`;
+    });
+
+    function renderMyReservations() {
+      const q = document.getElementById('search-res').value.toLowerCase().trim();
+      const list = getReservations().filter(r => !q || [r.code, r.name, r.email, r.tableId].some(v => v.toLowerCase().includes(q)));
+      const container = document.getElementById('my-res-list');
+      if (!list.length) { container.innerHTML = '<p class="text-sm text-stone-400 bg-stone-900 border border-stone-800 rounded-xl p-5">No matching reservations found.</p>'; return; }
+      container.innerHTML = list.map(r => {
+        const t = TABLES.find(x => x.id === r.tableId) || { name: r.tableId, zone: '' };
+        return `<div class="bg-stone-900 border border-stone-800 rounded-xl p-4 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <span class="text-xs font-mono text-amber-400">${r.code}</span>
+            <h3 class="font-semibold">${r.name} (${r.guests} guests)</h3>
+            <p class="text-xs text-stone-400">${t.name} (${t.zone}) • ${r.date} at ${r.time} • ${r.email}</p>
+          </div>
+          <button onclick="cancelRes('${r.code}')" class="px-3 py-1.5 rounded-lg bg-rose-950 hover:bg-rose-900 text-rose-200 border border-rose-800 text-xs font-medium">Cancel</button>
+        </div>`;
+      }).join('');
+    }
+
+    
+    function renderWaitlist() {
+      const wl = getWaitlist();
+      const el = document.getElementById('my-wl-list');
+      if (!el) return;
+      if (!wl.length) { el.innerHTML = '<p class="text-xs text-stone-400">No parties currently on the waiting list.</p>'; return; }
+      el.innerHTML = wl.map((w, idx) => `<div class="bg-stone-900 border border-amber-900/50 rounded-xl p-4 flex items-center justify-between gap-4">
+        <div><span class="text-xs font-mono text-amber-400">${w.code} • Queue #${idx + 1}</span><h4 class="font-semibold">${w.name} (${w.guests} guests)</h4><p class="text-xs text-stone-400">${w.date} at ${w.time} • ${w.phone}</p></div>
+        <button onclick="leaveWaitlist('${w.code}')" class="px-3 py-1.5 rounded-lg bg-stone-800 hover:bg-stone-700 text-xs">Leave</button>
+      </div>`).join('');
+    }
+    function leaveWaitlist(code) { saveWaitlist(getWaitlist().filter(x => x.code !== code)); renderWaitlist(); renderTables(); }
+    const _origRenderMine = renderMyReservations;
+    renderMyReservations = function() { _origRenderMine(); renderWaitlist(); };
+    function cancelRes(code) {
+        
+      saveReservations(getReservations().filter(r => r.code !== code));
+      renderMyReservations();
+      renderTables();
+    }
+
+    function switchTab(tab) {
+      document.getElementById('view-book').classList.toggle('hidden', tab !== 'book');
+      document.getElementById('view-mine').classList.toggle('hidden', tab !== 'mine');
+      document.getElementById('nav-book').className = `px-4 py-2 rounded-lg text-sm ${tab === 'book' ? 'bg-amber-500 text-stone-950 font-medium' : 'bg-stone-800 text-stone-200'}`;
+      document.getElementById('nav-mine').className = `px-4 py-2 rounded-lg text-sm ${tab === 'mine' ? 'bg-amber-500 text-stone-950 font-medium' : 'bg-stone-800 text-stone-200'}`;
+      if (tab === 'mine') renderMyReservations();
+      if (tab === 'book') renderTables();
+    }
+
+    initControls(); updateBadge(); renderTables();
+  </script>
+</body></html>
