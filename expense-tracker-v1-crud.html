@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ExpenseFlow v1 — Core Expense Tracker</title>
+<style>
+:root {
+  --bg: #f8fafc;
+  --surface: #ffffff;
+  --surface-2: #f1f5f9;
+  --border: #e2e8f0;
+  --text: #0f172a;
+  --muted: #64748b;
+  --primary: #4f46e5;
+  --primary-hover: #4338ca;
+  --success: #10b981;
+  --warning: #f59e0b;
+  --orange: #f97316;
+  --danger: #ef4444;
+  --radius: 12px;
+  --shadow: 0 1px 3px rgba(15,23,42,.08), 0 1px 2px rgba(15,23,42,.04);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; }
+.container { max-width: 1180px; margin: 0 auto; padding: 20px; }
+header { background: var(--surface); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+.header-inner { max-width: 1180px; margin: 0 auto; padding: 14px 20px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.2rem; color: var(--primary); }
+.brand-badge { background: var(--primary); color: #fff; width: 32px; height: 32px; border-radius: 8px; display: grid; place-items: center; font-weight: 800; }
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+select, input, button { font: inherit; }
+.input, select.input { padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); font-size: 0.9rem; }
+.input:focus { outline: 2px solid rgba(79,70,229,.25); border-color: var(--primary); }
+.btn { padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); cursor: pointer; font-weight: 600; font-size: 0.875rem; display: inline-flex; align-items: center; gap: 6px; transition: .15s; }
+.btn:hover { background: var(--surface-2); }
+.btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+.btn-primary:hover { background: var(--primary-hover); }
+.btn-danger { color: var(--danger); border-color: #fecaca; background: #fef2f2; }
+.btn-danger:hover { background: #fee2e2; }
+.btn-sm { padding: 5px 10px; font-size: 0.8rem; }
+.grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 20px; }
+.grid-2 { display: grid; grid-template-columns: 360px 1fr; gap: 20px; align-items: start; }
+@media (max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow); }
+.stat-label { font-size: 0.8rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }
+.stat-val { font-size: 1.65rem; font-weight: 800; margin-top: 4px; }
+.stat-sub { font-size: 0.8rem; color: var(--muted); margin-top: 4px; }
+.form-group { margin-bottom: 12px; }
+.form-group label { display: block; font-size: 0.82rem; font-weight: 600; margin-bottom: 4px; color: var(--muted); }
+.form-group .input { width: 100%; }
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+th, td { text-align: left; padding: 11px 12px; border-bottom: 1px solid var(--border); }
+th { font-size: 0.78rem; text-transform: uppercase; color: var(--muted); background: var(--surface-2); }
+.badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 0.75rem; font-weight: 600; background: var(--surface-2); }
+.bar-track { height: 10px; background: var(--surface-2); border-radius: 999px; overflow: hidden; margin-top: 8px; }
+.bar-fill { height: 100%; border-radius: 999px; transition: width .25s ease; }
+.alert { padding: 12px 14px; border-radius: 10px; margin-bottom: 10px; font-size: 0.88rem; display: flex; justify-content: space-between; align-items: center; gap: 10px; border: 1px solid; }
+.alert-warn { background: #fffbeb; border-color: #fde68a; color: #92400e; }
+.alert-limit { background: #fff7ed; border-color: #fed7aa; color: #9a3412; }
+.alert-over { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
+.alert-info { background: #eef2ff; border-color: #c7d2fe; color: #3730a3; }
+.tabs { display: flex; gap: 6px; background: var(--surface-2); padding: 4px; border-radius: 10px; }
+.tab { padding: 6px 14px; border-radius: 7px; border: none; background: transparent; cursor: pointer; font-weight: 600; font-size: 0.85rem; color: var(--muted); }
+.tab.active { background: var(--surface); color: var(--primary); box-shadow: var(--shadow); }
+.modal-backdrop { position: fixed; inset: 0; background: rgba(15,23,42,.5); display: none; place-items: center; padding: 16px; z-index: 50; }
+.modal-backdrop.open { display: grid; }
+.modal { background: var(--surface); border-radius: 14px; max-width: 540px; width: 100%; max-height: 90vh; overflow-y: auto; padding: 22px; box-shadow: 0 20px 25px -5px rgba(0,0,0,.15); }
+.modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+.toast { position: fixed; bottom: 20px; right: 20px; background: #0f172a; color: #fff; padding: 12px 16px; border-radius: 10px; font-size: 0.88rem; display: flex; align-items: center; gap: 12px; z-index: 60; box-shadow: 0 10px 15px rgba(0,0,0,.2); }
+.hidden { display: none !important; }
+@media print {
+  header, .no-print { display: none !important; }
+  body { background: #fff; }
+  .card { box-shadow: none; border: 1px solid #cbd5e1; }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="header-inner">
+    <div class="brand"><div class="brand-badge">£</div> ExpenseFlow <span class="badge">v1 · Core Tracker</span></div>
+    <div class="controls">
+      <select id="currencySelect" class="input" aria-label="Currency">
+        <option value="£">GBP (£)</option>
+        <option value="$">USD ($)</option>
+        <option value="€">EUR (€)</option>
+      </select>
+      <button class="btn" onclick="seedSampleData()">Load Sample Data</button>
+      <button class="btn btn-danger" onclick="clearAllExpenses()">Clear All</button>
+    </div>
+  </div>
+</header>
+
+<main class="container">
+  <div class="grid-4" id="summaryCards"></div>
+
+  <div class="card" style="margin-bottom:20px">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+      <strong>Spending Breakdown by Category</strong>
+      <span id="breakdownTotal" class="stat-sub"></span>
+    </div>
+    <div id="stackedBar" style="display:flex;height:14px;border-radius:999px;overflow:hidden;background:var(--surface-2)"></div>
+    <div id="categoryLegend" style="display:flex;flex-wrap:wrap;gap:12px;margin-top:10px;font-size:0.82rem"></div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <h3 style="margin-bottom:14px">Add New Expense</h3>
+      <form id="addForm">
+        <div class="form-group">
+          <label>Expense Name</label>
+          <input type="text" id="expName" class="input" placeholder="e.g., Weekly Groceries" required />
+        </div>
+        <div class="form-group">
+          <label>Amount</label>
+          <input type="number" id="expAmount" class="input" step="0.01" min="0.01" placeholder="0.00" required />
+        </div>
+        <div class="form-group">
+          <label>Date</label>
+          <input type="date" id="expDate" class="input" required />
+        </div>
+        <div class="form-group">
+          <label>Category</label>
+          <select id="expCategory" class="input"></select>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center">Add Expense</button>
+      </form>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px">
+        <h3>Expenses (<span id="listCount">0</span>)</h3>
+        <div class="controls">
+          <input type="search" id="searchInput" class="input" placeholder="Search name..." />
+          <select id="filterCategory" class="input"><option value="All">All Categories</option></select>
+          <select id="sortBy" class="input">
+            <option value="date-desc">Newest First</option>
+            <option value="date-asc">Oldest First</option>
+            <option value="amt-desc">Highest Amount</option>
+            <option value="amt-asc">Lowest Amount</option>
+          </select>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Expense</th><th>Category</th><th>Date</th><th>Amount</th><th>Actions</th></tr></thead>
+          <tbody id="expenseTable"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</main>
+
+<div class="modal-backdrop" id="editModal">
+  <div class="modal">
+    <div class="modal-head"><h3>Edit Expense</h3><button class="btn btn-sm" onclick="closeEditModal()">✕</button></div>
+    <form id="editForm">
+      <input type="hidden" id="editId" />
+      <div class="form-group"><label>Expense Name</label><input type="text" id="editName" class="input" required /></div>
+      <div class="form-group"><label>Amount</label><input type="number" id="editAmount" class="input" step="0.01" min="0.01" required /></div>
+      <div class="form-group"><label>Date</label><input type="date" id="editDate" class="input" required /></div>
+      <div class="form-group"><label>Category</label><select id="editCategory" class="input"></select></div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px">
+        <button type="button" class="btn" onclick="closeEditModal()">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div id="toastArea"></div>
+
+<script>
+const CATEGORIES = [
+  { name: 'Housing & Rent', color: '#4f46e5' },
+  { name: 'Food & Dining', color: '#10b981' },
+  { name: 'Transport', color: '#0ea5e9' },
+  { name: 'Utilities & Bills', color: '#f59e0b' },
+  { name: 'Shopping', color: '#ec4899' },
+  { name: 'Entertainment', color: '#8b5cf6' },
+  { name: 'Health & Fitness', color: '#14b8a6' },
+  { name: 'Other', color: '#64748b' }
+];
+
+let state = JSON.parse(localStorage.getItem('expenseflow_v1') || 'null') || {
+  currency: '£',
+  expenses: []
+};
+let lastDeleted = null;
+
+function save() { localStorage.setItem('expenseflow_v1', JSON.stringify(state)); }
+function fmt(n) { return state.currency + Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+function catColor(name) { return (CATEGORIES.find(c => c.name === name) || CATEGORIES[7]).color; }
+
+function seedSampleData(silent) {
+  const today = new Date().toISOString().slice(0, 10);
+  const ym = today.slice(0, 7);
+  state.expenses = [
+    { id: 'e1', name: 'Monthly Apartment Rent', amount: 1150, date: ym + '-01', category: 'Housing & Rent' },
+    { id: 'e2', name: 'Tesco Weekly Groceries', amount: 84.50, date: ym + '-03', category: 'Food & Dining' },
+    { id: 'e3', name: 'Electricity & Gas Bill', amount: 118.20, date: ym + '-05', category: 'Utilities & Bills' },
+    { id: 'e4', name: 'Monthly Metrolink Pass', amount: 78.00, date: ym + '-06', category: 'Transport' },
+    { id: 'e5', name: 'Cinema & Dinner', amount: 52.40, date: ym + '-08', category: 'Entertainment' },
+    { id: 'e6', name: 'Running Shoes', amount: 95.00, date: today, category: 'Shopping' }
+  ];
+  save(); render();
+  if (!silent) showToast('Sample expenses loaded.');
+}
+
+function init() {
+  if (!state.expenses.length) seedSampleData(true);
+  document.getElementById('expDate').value = new Date().toISOString().slice(0, 10);
+  const curSel = document.getElementById('currencySelect');
+  curSel.value = state.currency;
+  curSel.onchange = e => { state.currency = e.target.value; save(); render(); };
+
+  ['expCategory', 'editCategory'].forEach(id => {
+    const el = document.getElementById(id);
+    el.innerHTML = CATEGORIES.map(c => `<option value="${c.name}">${c.name}</option>`).join('');
+  });
+  const filterCat = document.getElementById('filterCategory');
+  filterCat.innerHTML = '<option value="All">All Categories</option>' + CATEGORIES.map(c => `<option value="${c.name}">${c.name}</option>`).join('');
+
+  document.getElementById('addForm').onsubmit = e => {
+    e.preventDefault();
+    state.expenses.push({
+      id: 'exp_' + Date.now(),
+      name: document.getElementById('expName').value.trim(),
+      amount: parseFloat(document.getElementById('expAmount').value),
+      date: document.getElementById('expDate').value,
+      category: document.getElementById('expCategory').value
+    });
+    e.target.reset();
+    document.getElementById('expDate').value = new Date().toISOString().slice(0, 10);
+    save(); render();
+    showToast('Expense added.');
+  };
+
+  document.getElementById('editForm').onsubmit = e => {
+    e.preventDefault();
+    const id = document.getElementById('editId').value;
+    const item = state.expenses.find(x => x.id === id);
+    if (item) {
+      item.name = document.getElementById('editName').value.trim();
+      item.amount = parseFloat(document.getElementById('editAmount').value);
+      item.date = document.getElementById('editDate').value;
+      item.category = document.getElementById('editCategory').value;
+      save(); render(); closeEditModal();
+      showToast('Expense updated.');
+    }
+  };
+
+  ['searchInput', 'filterCategory', 'sortBy'].forEach(id => {
+    document.getElementById(id).oninput = render;
+  });
+  render();
+}
+
+function openEditModal(id) {
+  const item = state.expenses.find(x => x.id === id);
+  if (!item) return;
+  document.getElementById('editId').value = item.id;
+  document.getElementById('editName').value = item.name;
+  document.getElementById('editAmount').value = item.amount;
+  document.getElementById('editDate').value = item.date;
+  document.getElementById('editCategory').value = item.category;
+  document.getElementById('editModal').classList.add('open');
+}
+function closeEditModal() { document.getElementById('editModal').classList.remove('open'); }
+
+function deleteExpense(id) {
+  const idx = state.expenses.findIndex(x => x.id === id);
+  if (idx === -1) return;
+  lastDeleted = state.expenses.splice(idx, 1)[0];
+  save(); render();
+  showToast('Expense deleted.', true);
+}
+
+function undoDelete() {
+  if (!lastDeleted) return;
+  state.expenses.push(lastDeleted);
+  lastDeleted = null;
+  save(); render();
+  document.getElementById('toastArea').innerHTML = '';
+}
+
+function clearAllExpenses() {
+  if (!confirm('Delete all expenses?')) return;
+  state.expenses = [];
+  save(); render();
+}
+
+function showToast(msg, canUndo = false) {
+  const area = document.getElementById('toastArea');
+  area.innerHTML = `<div class="toast"><span>${msg}</span>${canUndo ? '<button class="btn btn-sm" onclick="undoDelete()">Undo</button>' : ''}</div>`;
+  setTimeout(() => { if (area.firstChild) area.innerHTML = ''; }, 4000);
+}
+
+function render() {
+  const total = state.expenses.reduce((s, e) => s + e.amount, 0);
+  const count = state.expenses.length;
+  const avg = count ? total / count : 0;
+  const byCat = {};
+  state.expenses.forEach(e => byCat[e.category] = (byCat[e.category] || 0) + e.amount);
+  const topCat = Object.entries(byCat).sort((a, b) => b[1] - a[1])[0];
+
+  document.getElementById('summaryCards').innerHTML = `
+    <div class="card"><div class="stat-label">Total Spending</div><div class="stat-val">${fmt(total)}</div><div class="stat-sub">Across all recorded entries</div></div>
+    <div class="card"><div class="stat-label">Transactions</div><div class="stat-val">${count}</div><div class="stat-sub">Recorded expenses</div></div>
+    <div class="card"><div class="stat-label">Average Expense</div><div class="stat-val">${fmt(avg)}</div><div class="stat-sub">Per transaction</div></div>
+    <div class="card"><div class="stat-label">Top Category</div><div class="stat-val" style="font-size:1.25rem">${topCat ? topCat[0] : '—'}</div><div class="stat-sub">${topCat ? fmt(topCat[1]) : 'No data'}</div></div>
+  `;
+
+  document.getElementById('breakdownTotal').textContent = fmt(total);
+  const bar = document.getElementById('stackedBar');
+  const legend = document.getElementById('categoryLegend');
+  if (total > 0) {
+    const sorted = Object.entries(byCat).sort((a, b) => b[1] - a[1]);
+    bar.innerHTML = sorted.map(([c, v]) => `<div style="width:${(v/total*100).toFixed(2)}%;background:${catColor(c)}" title="${c}: ${fmt(v)}"></div>`).join('');
+    legend.innerHTML = sorted.map(([c, v]) => `<span><strong style="color:${catColor(c)}">●</strong> ${c}: ${fmt(v)} (${(v/total*100).toFixed(1)}%)</span>`).join('');
+  } else {
+    bar.innerHTML = '';
+    legend.innerHTML = '<span class="stat-sub">Add expenses to view breakdown.</span>';
+  }
+
+  const q = document.getElementById('searchInput').value.toLowerCase();
+  const fc = document.getElementById('filterCategory').value;
+  const sort = document.getElementById('sortBy').value;
+
+  let list = state.expenses.filter(e => (fc === 'All' || e.category === fc) && e.name.toLowerCase().includes(q));
+  list.sort((a, b) => {
+    if (sort === 'date-desc') return b.date.localeCompare(a.date);
+    if (sort === 'date-asc') return a.date.localeCompare(b.date);
+    if (sort === 'amt-desc') return b.amount - a.amount;
+    return a.amount - b.amount;
+  });
+
+  document.getElementById('listCount').textContent = list.length;
+  const tbody = document.getElementById('expenseTable');
+  tbody.innerHTML = list.length ? list.map(e => `
+    <tr>
+      <td><strong>${e.name}</strong></td>
+      <td><span class="badge" style="color:${catColor(e.category)}">${e.category}</span></td>
+      <td>${e.date}</td>
+      <td><strong>${fmt(e.amount)}</strong></td>
+      <td>
+        <button class="btn btn-sm" onclick="openEditModal('${e.id}')">Edit</button>
+        <button class="btn btn-sm btn-danger" onclick="deleteExpense('${e.id}')">Delete</button>
+      </td>
+    </tr>
+  `).join('') : '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:24px">No matching expenses found.</td></tr>';
+}
+
+init();
+</script>
+</body>
+</html>
