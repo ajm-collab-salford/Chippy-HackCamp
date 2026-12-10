@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stock Management System</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: Segoe UI, sans-serif;
+}
+
+body {
+    background: #f4f6f9;
+}
+
+.container {
+    width: 95%;
+    max-width: 1400px;
+    margin: auto;
+    padding: 20px;
+}
+
+.card {
+    background: white;
+    border-radius: 10px;
+    padding: 20px;
+    margin-bottom: 20px;
+    box-shadow: 0 2px 10px rgba(0,0,0,.1);
+}
+
+h1,h2,h3 {
+    margin-bottom: 15px;
+}
+
+input {
+    width: 100%;
+    padding: 10px;
+    margin-top: 8px;
+    margin-bottom: 12px;
+    border: 1px solid #ddd;
+    border-radius: 5px;
+}
+
+button {
+    padding: 10px 15px;
+    border: none;
+    cursor: pointer;
+    border-radius: 5px;
+}
+
+.btn-primary {
+    background: #2563eb;
+    color: white;
+}
+
+.btn-warning {
+    background: #f59e0b;
+    color: white;
+}
+
+.btn-danger {
+    background: #ef4444;
+    color: white;
+}
+
+.btn-success {
+    background: #10b981;
+    color: white;
+}
+
+.dashboard {
+    display: grid;
+    grid-template-columns: repeat(auto-fit,minmax(220px,1fr));
+    gap: 15px;
+}
+
+.metric {
+    text-align: center;
+    padding: 20px;
+    color: white;
+    border-radius: 10px;
+}
+
+.blue { background:#2563eb; }
+.green { background:#10b981; }
+.red { background:#ef4444; }
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+th, td {
+    padding: 12px;
+    border-bottom: 1px solid #ddd;
+    text-align: left;
+}
+
+thead {
+    background: #1f2937;
+    color: white;
+}
+
+.actions button {
+    margin-right: 5px;
+}
+
+#app {
+    display: none;
+}
+
+.login-box {
+    width: 400px;
+    max-width: 95%;
+    margin: 100px auto;
+}
+
+.low-stock {
+    color: red;
+    font-weight: bold;
+}
+</style>
+</head>
+
+<body>
+
+<div id="loginSection" class="login-box">
+    <div class="card">
+        <h2>Stock Management Login</h2>
+
+        <input id="username" placeholder="Username">
+
+        <input id="password" type="password" placeholder="Password">
+
+        <button class="btn-primary" onclick="login()">
+            Login
+        </button>
+
+        <p id="loginError" style="color:red;margin-top:15px;"></p>
+
+        <hr style="margin:20px 0">
+
+        <b>Demo Login</b>
+        <p>Username: admin</p>
+        <p>Password: admin123</p>
+    </div>
+</div>
+
+<div id="app">
+
+<div class="container">
+
+<div class="card">
+    <h1>Stock Management Dashboard</h1>
+
+    <button class="btn-danger" onclick="logout()">
+        Logout
+    </button>
+</div>
+
+<div class="dashboard">
+
+    <div class="metric blue">
+        <h3>Total Products</h3>
+        <h1 id="totalProducts">0</h1>
+    </div>
+
+    <div class="metric green">
+        <h3>Total Stock</h3>
+        <h1 id="totalStock">0</h1>
+    </div>
+
+    <div class="metric red">
+        <h3>Low Stock Items</h3>
+        <h1 id="lowStock">0</h1>
+    </div>
+
+</div>
+
+<div class="card">
+
+    <h2>Add / Edit Product</h2>
+
+    <input id="productName" placeholder="Product Name">
+
+    <input id="productCategory" placeholder="Category">
+
+    <input id="productQty"
+           type="number"
+           placeholder="Quantity">
+
+    <button class="btn-success" onclick="saveProduct()">
+        Save Product
+    </button>
+
+</div>
+
+<div class="card">
+
+    <h2>Inventory</h2>
+
+    <input id="searchBox"
+           placeholder="Search products..."
+           onkeyup="renderTable()">
+
+</div>
+
+<div class="card">
+
+<table>
+
+<thead>
+<tr>
+<th>Product</th>
+<th>Category</th>
+<th>Quantity</th>
+<th>Status</th>
+<th>Actions</th>
+</tr>
+</thead>
+
+<tbody id="inventoryTable"></tbody>
+
+</table>
+
+</div>
+
+</div>
+
+</div>
+
+<script>
+const USERS = [
+{
+username:"admin",
+password:"admin123"
+}
+];
+
+let products =
+JSON.parse(localStorage.getItem("products")) || [
+{
+name:"Laptop",
+category:"Electronics",
+qty:25
+},
+{
+name:"Mouse",
+category:"Electronics",
+qty:8
+},
+{
+name:"Notebook",
+category:"Stationery",
+qty:60
+}
+];
+
+let editIndex = -1;
+
+function login() {
+
+const username =
+document.getElementById("username").value;
+
+const password =
+document.getElementById("password").value;
+
+const validUser = USERS.find(
+u =>
+u.username === username &&
+u.password === password
+);
+
+if(validUser){
+
+localStorage.setItem(
+"loggedIn",
+"true"
+);
+
+showApp();
+}
+else{
+document.getElementById("loginError")
+.textContent =
+"Invalid username or password";
+}
+}
+
+function logout(){
+
+localStorage.removeItem(
+"loggedIn"
+);
+
+location.reload();
+}
+
+function showApp(){
+
+document.getElementById(
+"loginSection"
+).style.display = "none";
+
+document.getElementById(
+"app"
+).style.display = "block";
+
+renderTable();
+updateDashboard();
+}
+
+function saveToStorage(){
+localStorage.setItem(
+"products",
+JSON.stringify(products)
+);
+}
+
+function saveProduct(){
+
+const name =
+document.getElementById("productName")
+.value.trim();
+
+const category =
+document.getElementById("productCategory")
+.value.trim();
+
+const qty =
+parseInt(
+document.getElementById("productQty")
+.value
+) || 0;
+
+if(!name || !category){
+alert("Please complete all fields");
+return;
+}
+
+const product = {
+name,
+category,
+qty
+};
+
+if(editIndex !== -1){
+products[editIndex] = product;
+editIndex = -1;
+}
+else{
+products.push(product);
+}
+
+clearForm();
+saveToStorage();
+renderTable();
+updateDashboard();
+}
+
+function editProduct(index){
+
+const p = products[index];
+
+document.getElementById(
+"productName"
+).value = p.name;
+
+document.getElementById(
+"productCategory"
+).value = p.category;
+
+document.getElementById(
+"productQty"
+).value = p.qty;
+
+editIndex = index;
+}
+
+function deleteProduct(index){
+
+if(confirm("Delete product?")){
+
+products.splice(index,1);
+
+saveToStorage();
+renderTable();
+updateDashboard();
+}
+}
+
+function clearForm(){
+
+document.getElementById(
+"productName"
+).value = "";
+
+document.getElementById(
+"productCategory"
+).value = "";
+
+document.getElementById(
+"productQty"
+).value = "";
+}
+
+function renderTable(){
+
+const search =
+document.getElementById(
+"searchBox"
+).value.toLowerCase();
+
+const tbody =
+document.getElementById(
+"inventoryTable"
+);
+
+tbody.innerHTML = "";
+
+products
+.filter(p =>
+p.name.toLowerCase().includes(search)
+||
+p.category.toLowerCase().includes(search)
+)
+.forEach((p,index) => {
+
+const status =
+p.qty < 10 ?
+"<span class='low-stock'>Low Stock</span>"
+:
+"Normal";
+
+tbody.innerHTML += `
+<tr>
+<td>${p.name}</td>
+<td>${p.category}</td>
+<td>${p.qty}</td>
+<td>${status}</td>
+<td class="actions">
+<button class="btn-warning"
+onclick="editProduct(${index})">
+Edit
+</button>
+
+<button class="btn-danger"
+onclick="deleteProduct(${index})">
+Delete
+</button>
+</td>
+</tr>
+`;
+});
+}
+
+function updateDashboard(){
+
+document.getElementById(
+"totalProducts"
+).textContent =
+products.length;
+
+document.getElementById(
+"totalStock"
+).textContent =
+products.reduce(
+(sum,p) => sum + p.qty,
+0
+);
+
+document.getElementById(
+"lowStock"
+).textContent =
+products.filter(
+p => p.qty < 10
+).length;
+}
+
+if(localStorage.getItem("loggedIn")){
+showApp();
+}
+</script>
+
+</body>
+</html>
