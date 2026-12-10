@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UK Weather Forecast</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+    body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; transition: background 0.8s ease; }
+    .theme-clear { background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 50%, #38bdf8 100%); }
+    .theme-cloudy { background: linear-gradient(135deg, #1e293b 0%, #334155 55%, #475569 100%); }
+    .theme-rain { background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #1e3a5f 100%); }
+    .theme-snow { background: linear-gradient(135deg, #334155 0%, #64748b 50%, #94a3b8 100%); }
+    .glass-card { background: rgba(255, 255, 255, 0.11); backdrop-filter: blur(16px); border: 1px solid rgba(255, 255, 255, 0.18); }
+    .glass-subcard { background: rgba(15, 23, 42, 0.25); border: 1px solid rgba(255, 255, 255, 0.1); }
+    .expand-wrapper { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.45s cubic-bezier(0.22, 1, 0.36, 1); }
+    .expand-wrapper.open { grid-template-rows: 1fr; }
+    .expand-inner { overflow: hidden; }
+    .no-scrollbar::-webkit-scrollbar { height: 6px; }
+    .no-scrollbar::-webkit-scrollbar-track { background: rgba(255, 255, 255, 0.06); border-radius: 999px; }
+    .no-scrollbar::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.25); border-radius: 999px; }
+    select option { background-color: #1e293b; color: #ffffff; }
+  </style>
+</head>
+<body class="theme-cloudy min-h-screen text-white antialiased">
+  <div class="max-w-2xl mx-auto px-4 py-10">
+    <header class="flex items-center justify-between mb-6">
+      <div>
+        <p class="text-xs uppercase tracking-widest text-sky-200/80">Manchester, UK</p>
+        <h1 class="text-3xl font-bold">Weather Forecast</h1>
+      </div>
+      <div class="glass-card p-1 rounded-xl flex text-sm font-semibold">
+        <button id="unitC" class="px-3 py-1.5 rounded-lg bg-white text-slate-900">°C</button>
+        <button id="unitF" class="px-3 py-1.5 rounded-lg text-white/80">°F</button>
+      </div>
+    </header>
+    <main class="glass-card rounded-3xl p-6 sm:p-8 shadow-2xl">
+      <div class="flex flex-col sm:flex-row justify-between gap-6 pb-6 border-b border-white/15">
+        <div>
+          <span id="currentTemp" class="text-6xl font-bold">--</span><span id="unitSym" class="text-2xl ml-1">°C</span>
+          <p id="currentCondition" class="text-lg text-white/90 mt-1">Loading...</p>
+        </div>
+        <div class="grid grid-cols-2 gap-3 text-sm">
+          <div class="glass-subcard rounded-2xl p-3"><span class="text-white/60 block text-xs">Feels Like</span><strong id="feelsLike">--°</strong></div>
+          <div class="glass-subcard rounded-2xl p-3"><span class="text-white/60 block text-xs">Wind</span><strong id="windSpeed">-- mph</strong></div>
+          <div class="glass-subcard rounded-2xl p-3"><span class="text-white/60 block text-xs">Humidity</span><strong id="humidity">--%</strong></div>
+          <div class="glass-subcard rounded-2xl p-3"><span class="text-white/60 block text-xs">Rain Chance</span><strong id="rainChance">--%</strong></div>
+        </div>
+      </div>
+      <div class="mt-6">
+        <h2 class="text-xs uppercase tracking-wider text-white/70 mb-3">3-Day Outlook</h2>
+        <div id="threeDay" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+      </div>
+    </main>
+  </div>
+  <script>
+    let unit = 'C', weather = null;
+    const fmt = c => unit === 'F' ? Math.round((c * 9)/5 + 32) : Math.round(c);
+    const labelFor = code => code === 0 ? 'Clear Sky' : [1,2].includes(code) ? 'Partly Cloudy' : code === 3 ? 'Overcast' : [61,63,65,80,81,82].includes(code) ? 'Rain Showers' : 'Cloudy';
+    function render() {
+      if (!weather) return;
+      document.getElementById('currentTemp').textContent = fmt(weather.current.temperature_2m);
+      document.getElementById('unitSym').textContent = '°' + unit;
+      document.getElementById('currentCondition').textContent = labelFor(weather.current.weather_code);
+      document.getElementById('feelsLike').textContent = fmt(weather.current.apparent_temperature) + '°';
+      document.getElementById('windSpeed').textContent = Math.round(weather.current.wind_speed_10m) + ' mph';
+      document.getElementById('humidity').textContent = Math.round(weather.current.relative_humidity_2m) + '%';
+      document.getElementById('rainChance').textContent = (weather.daily.precipitation_probability_max[0] ?? 0) + '%';
+      document.getElementById('threeDay').innerHTML = [0,1,2].map(i => `
+        <div class="glass-subcard rounded-2xl p-3.5">
+          <p class="font-semibold text-sm">${i===0?'Today':i===1?'Tomorrow':weather.daily.time[i]}</p>
+          <p class="text-xs text-white/65">${labelFor(weather.daily.weather_code[i])}</p>
+          <p class="text-sm font-bold mt-2">${fmt(weather.daily.temperature_2m_max[i])}° / <span class="text-white/60 font-normal">${fmt(weather.daily.temperature_2m_min[i])}°</span></p>
+        </div>`).join('');
+    }
+    document.getElementById('unitC').onclick = () => { unit='C'; render(); };
+    document.getElementById('unitF').onclick = () => { unit='F'; render(); };
+    fetch('https://api.open-meteo.com/v1/forecast?latitude=53.4808&longitude=-2.2426&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&wind_speed_unit=mph&timezone=Europe%2FLondon&forecast_days=3')
+      .then(r => r.json()).then(d => { weather = d; render(); });
+  </script>
+</body>
+</html>
