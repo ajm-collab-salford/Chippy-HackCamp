@@ -1,0 +1,74 @@
+
+            datasets:[{
+                label:
+                "Monthly Spending",
+
+                data:
+                Object.values(monthlyData)
+            }]
+        }
+    });
+}
+
+/* Budget Display */
+
+function renderBudgets(){
+
+    const container =
+    document.getElementById(
+        "budgetContainer"
+    );
+
+    container.innerHTML = "";
+
+    for(let category in budgets){
+
+        let budget =
+        budgets[category];
+
+        let spent =
+        category === "Overall"
+        ? expenses.reduce(
+            (total,e)=>
+            total + e.amount,0)
+        : expenses
+          .filter(
+            e=>e.category===category
+          )
+          .reduce(
+            (total,e)=>
+            total + e.amount,0);
+
+        let percent =
+        budget > 0
+        ? (spent/budget)*100
+        : 0;
+
+        container.innerHTML += `
+        <p>
+            ${category}:
+            £${spent.toFixed(2)}
+            /
+            £${budget.toFixed(2)}
+            (${percent.toFixed(0)}%)
+        </p>`;
+    }
+}
+
+function renderAll(){
+
+    displayExpenses();
+
+    updateAnalytics();
+
+    renderCharts();
+
+    renderBudgets();
+}
+
+renderAll();
+
+</script>
+
+</body>
+</html>
