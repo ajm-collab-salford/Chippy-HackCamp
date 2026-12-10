@@ -1,3 +1,651 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Expense Tracker Analytics</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:Arial,sans-serif;
+}
+
+body{
+    background:#f4f6f9;
+    padding:20px;
+}
+
+.container{
+    max-width:1200px;
+    margin:auto;
+}
+
+.card{
+    background:white;
+    padding:20px;
+    border-radius:10px;
+    margin-bottom:20px;
+}
+
+h1{
+    text-align:center;
+    margin-bottom:20px;
+}
+
+form{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
+    gap:10px;
+}
+
+input,
+select,
+button{
+    padding:10px;
+}
+
+button{
+    background:#0078d7;
+    border:none;
+    color:white;
+    border-radius:5px;
+    cursor:pointer;
+}
+
+.analytics{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+    gap:15px;
+    margin-bottom:20px;
+}
+
+.analytics-card{
+    background:white;
+    padding:20px;
+    border-radius:10px;
+    text-align:center;
+}
+
+table{
+    width:100%;
+    border-collapse:collapse;
+}
+
+th,td{
+    border:1px solid #ddd;
+    padding:10px;
+    text-align:center;
+}
+
+th{
+    background:#0078d7;
+    color:white;
+}
+
+.edit-btn{
+    background:orange;
+}
+
+.delete-btn{
+    background:red;
+}
+
+.warning{
+    color:orange;
+}
+
+.danger{
+    color:red;
+}
+
+.progress{
+    width:100%;
+    height:20px;
+    margin-top:8px;
+    background:#ddd;
+    border-radius:10px;
+    overflow:hidden;
+}
+
+.progress-fill{
+    height:100%;
+}
+
+canvas{
+    max-height:400px;
+}
+
+</style>
+</head>
+<body>
+
+<div class="container">
+
+<h1>Expense Tracker Analytics</h1>
+
+<div class="card">
+
+<h2>Budget Management</h2>
+
+<form id="budgetForm">
+
+<input
+type="number"
+id="budgetAmount"
+placeholder="Budget Amount"
+required>
+
+<select id="budgetCategory">
+
+<option value="Overall">
+Overall Budget
+</option>
+
+<option>Food</option>
+<option>Transport</option>
+<option>Shopping</option>
+<option>Bills</option>
+<option>Entertainment</option>
+<option>Other</option>
+
+</select>
+
+<button type="submit">
+Save Budget
+</button>
+
+</form>
+
+<div id="budgetContainer"></div>
+
+</div>
+
+<div class="card">
+
+<h2>Add Expense</h2>
+
+<form id="expenseForm">
+
+<input
+type="text"
+id="name"
+placeholder="Expense Name"
+required>
+
+<input
+type="number"
+id="amount"
+placeholder="Amount"
+required>
+
+<input
+type="date"
+id="date"
+required>
+
+<select id="category">
+
+<option>Food</option>
+<option>Transport</option>
+<option>Shopping</option>
+<option>Bills</option>
+<option>Entertainment</option>
+<option>Other</option>
+
+</select>
+
+<button type="submit">
+Save Expense
+</button>
+
+</form>
+
+</div>
+
+<div class="analytics">
+
+<div class="analytics-card">
+
+<h3>Total Expenses</h3>
+
+<p id="totalExpenses">
+£0.00
+</p>
+
+</div>
+
+<div class="analytics-card">
+
+<h3>Highest Category</h3>
+
+<p id="highestCategory">
+N/A
+</p>
+
+</div>
+
+<div class="analytics-card">
+
+<h3>Trend</h3>
+
+<p id="spendingTrend">
+N/A
+</p>
+
+</div>
+
+</div>
+
+<div class="card">
+
+<h2>Category Analysis</h2>
+
+<canvas id="categoryChart"></canvas>
+
+</div>
+
+<div class="card">
+
+<h2>Monthly Spending Comparison</h2>
+
+<canvas id="monthlyChart"></canvas>
+
+</div>
+
+<div class="card">
+
+<h2>Expenses</h2>
+
+<table>
+
+<thead>
+
+<tr>
+<th>Name</th>
+<th>Amount</th>
+<th>Date</th>
+<th>Category</th>
+<th>Actions</th>
+</tr>
+
+</thead>
+
+<tbody id="expenseTable"></tbody>
+
+</table>
+
+</div>
+
+</div>
+
+<script>
+
+let expenses =
+JSON.parse(localStorage.getItem("expenses"))
+|| [];
+
+let budgets =
+JSON.parse(localStorage.getItem("budgets"))
+|| {};
+
+let editIndex = -1;
+
+let categoryChart;
+let monthlyChart;
+
+expenseForm.addEventListener(
+"submit",
+function(e){
+
+e.preventDefault();
+
+const expense = {
+
+name:name.value,
+
+amount:Number(amount.value),
+
+date:date.value,
+
+category:category.value
+
+};
+
+if(editIndex===-1){
+
+expenses.push(expense);
+
+}else{
+
+expenses[editIndex]=expense;
+
+editIndex=-1;
+}
+
+localStorage.setItem(
+"expenses",
+JSON.stringify(expenses)
+);
+
+this.reset();
+
+render();
+
+});
+
+budgetForm.addEventListener(
+"submit",
+function(e){
+
+e.preventDefault();
+
+budgets[budgetCategory.value]=
+Number(budgetAmount.value);
+
+localStorage.setItem(
+"budgets",
+JSON.stringify(budgets)
+);
+
+renderBudgets();
+
+this.reset();
+
+});
+
+function editExpense(index){
+
+const expense = expenses[index];
+
+name.value =
+expense.name;
+
+amount.value =
+expense.amount;
+
+date.value =
+expense.date;
+
+category.value =
+expense.category;
+
+editIndex=index;
+}
+
+function deleteExpense(index){
+
+expenses.splice(index,1);
+
+localStorage.setItem(
+"expenses",
+JSON.stringify(expenses)
+);
+
+render();
+}
+
+function displayExpenses(){
+
+expenseTable.innerHTML="";
+
+expenses.forEach((expense,index)=>{
+
+expenseTable.innerHTML += `
+
+<tr>
+
+<td>${expense.name}</td>
+
+<td>
+£${expense.amount.toFixed(2)}
+</td>
+
+<td>${expense.date}</td>
+
+<td>${expense.category}</td>
+
+<td>
+
+<button
+class="edit-btn"
+onclick="editExpense(${index})">
+
+Edit
+
+</button>
+
+<button
+class="delete-btn"
+onclick="deleteExpense(${index})">
+
+Delete
+
+</button>
+
+</td>
+
+</tr>
+
+`;
+
+});
+
+}
+
+function renderBudgets(){
+
+budgetContainer.innerHTML="";
+
+for(let category in budgets){
+
+const budget =
+budgets[category];
+
+const spent =
+category==="Overall"
+
+?
+
+expenses.reduce(
+(a,b)=>a+b.amount,
+0
+)
+
+:
+
+expenses
+.filter(
+e=>e.category===category
+)
+.reduce(
+(a,b)=>a+b.amount,
+0
+);
+
+const percent =
+budget>0
+?
+(spent/budget)*100
+:
+0;
+
+let colour="#28a745";
+let text="Within Budget";
+
+if(percent>=100){
+
+colour="red";
+text="Budget Exceeded";
+
+}else if(percent>=80){
+
+colour="orange";
+text="Warning: 80% Used";
+}
+
+budgetContainer.innerHTML += `
+
+<p>
+
+<strong>${category}</strong>
+
+£${spent.toFixed(2)}
+/
+£${budget.toFixed(2)}
+
+(${percent.toFixed(0)}%)
+
+<br>
+
+<span style="color:${colour}">
+${text}
+</span>
+
+</p>
+
+`;
+
+}
+
+}
+
+function getTotalSpending(){
+
+return expenses.reduce(
+(a,b)=>a+b.amount,
+0
+);
+
+}
+
+function categoryTotals(){
+
+const totals={};
+
+expenses.forEach(expense=>{
+
+totals[expense.category]=
+(totals[expense.category]||0)
++
+expense.amount;
+
+});
+
+return totals;
+}
+
+function monthlyTotals(){
+
+const monthly={};
+
+expenses.forEach(expense=>{
+
+const month =
+expense.date.slice(0,7);
+
+monthly[month] =
+(monthly[month]||0)
++
+expense.amount;
+
+});
+
+return monthly;
+}
+
+function updateAnalytics(){
+
+totalExpenses.textContent=
+
+"£"+
+
+getTotalSpending()
+.toFixed(2);
+
+const categories =
+categoryTotals();
+
+let highest="N/A";
+let max=0;
+
+for(let cat in categories){
+
+if(categories[cat]>max){
+
+max=
+categories[cat];
+
+highest=
+cat;
+}
+}
+
+highestCategory.textContent =
+`${highest}
+(£${max.toFixed(2)})`;
+
+const values =
+Object.values(
+monthlyTotals()
+);
+
+let trend =
+"Not Enough Data";
+
+if(values.length>=2){
+
+const current =
+values[values.length-1];
+
+const previous =
+values[values.length-2];
+
+if(current>previous){
+
+trend=
+"Increasing 📈";
+
+}else if(current<previous){
+
+trend=
+"Decreasing 📉";
+
+}else{
+
+trend=
+"Stable ➖";
+}
+}
+
+spendingTrend.textContent=
+trend;
+
+}
+
+function renderCharts(){
+
+const categories =
+categoryTotals();
+
+if(categoryChart)
+categoryChart.destroy();
+
+categoryChart =
+new Chart(
+
+document.getElementById(
+"categoryChart"
+),
+
+{
+type:"pie",
 
 data:{
 
