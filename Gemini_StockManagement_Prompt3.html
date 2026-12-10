@@ -1,8 +1,9 @@
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>StockFlow v2 — With User Login System</title>
+  <title>StockFlow v3 — With Charts & Analytics Tab</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -55,6 +56,10 @@
       </button>
       <button onclick="switchTab('inventory')" id="nav-inventory" class="w-full flex items-center justify-between px-4 py-3 rounded-lg text-slate-300 hover:bg-slate-800 font-medium text-sm transition">
         <span>Product Inventory</span>
+        <span id="badge-skus" class="bg-slate-700 text-slate-200 text-xs px-2 py-0.5 rounded-full">0</span>
+      </button>
+      <button onclick="switchTab('analytics')" id="nav-analytics" class="w-full flex items-center justify-between px-4 py-3 rounded-lg text-slate-300 hover:bg-slate-800 font-medium text-sm transition">
+        <span>Charts & Analytics</span>
         <span id="badge-skus" class="bg-slate-700 text-slate-200 text-xs px-2 py-0.5 rounded-full">0</span>
       </button>
     </nav>
@@ -123,6 +128,28 @@
             <h3 class="font-semibold text-slate-800 mb-3">Recent Activity Log</h3>
             <div id="activity-list" class="divide-y divide-slate-100 text-sm max-h-72 overflow-y-auto"></div>
           </div>
+        </div>
+      </section>
+
+      <!-- ANALYTICS TAB -->
+      <section id="tab-analytics" class="hidden space-y-6">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-5">
+          <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+            <p class="text-xs font-semibold uppercase text-slate-500">Average Unit Price</p>
+            <p id="ana-avg-price" class="text-2xl font-bold text-slate-900 mt-2">$0.00</p>
+          </div>
+          <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+            <p class="text-xs font-semibold uppercase text-slate-500">Highest Value Category</p>
+            <p id="ana-top-cat" class="text-2xl font-bold text-indigo-600 mt-2">—</p>
+          </div>
+          <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+            <p class="text-xs font-semibold uppercase text-slate-500">Reorder Urgency Rate</p>
+            <p id="ana-urgency" class="text-2xl font-bold text-amber-600 mt-2">0%</p>
+          </div>
+        </div>
+        <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
+          <h3 class="font-semibold text-slate-800 mb-4">Stock Quantity vs. Minimum Alert Threshold</h3>
+          <canvas id="analyticsBarChart" height="110"></canvas>
         </div>
       </section>
 
@@ -261,13 +288,14 @@
     function switchTab(tab) {
       document.getElementById('tab-dashboard').classList.toggle('hidden', tab !== 'dashboard');
       document.getElementById('tab-inventory').classList.toggle('hidden', tab !== 'inventory');
+      document.getElementById('tab-analytics').classList.toggle('hidden', tab !== 'analytics');
       document.getElementById('nav-dashboard').className = tab === 'dashboard'
         ? 'w-full flex items-center justify-between px-4 py-3 rounded-lg bg-indigo-600 text-white font-medium text-sm transition'
         : 'w-full flex items-center justify-between px-4 py-3 rounded-lg text-slate-300 hover:bg-slate-800 font-medium text-sm transition';
       document.getElementById('nav-inventory').className = tab === 'inventory'
         ? 'w-full flex items-center justify-between px-4 py-3 rounded-lg bg-indigo-600 text-white font-medium text-sm transition'
         : 'w-full flex items-center justify-between px-4 py-3 rounded-lg text-slate-300 hover:bg-slate-800 font-medium text-sm transition';
-      document.getElementById('page-title').textContent = tab === 'dashboard' ? 'Dashboard Overview' : 'Product Inventory';
+      document.getElementById('page-title').textContent = tab === 'dashboard' ? 'Dashboard Overview' : tab === 'analytics' ? 'Charts & Analytics' : 'Product Inventory';
       function handleLogin(e) {
       e.preventDefault();
       const name = document.getElementById('login-name').value;
@@ -571,6 +599,25 @@
     function refreshAll() {
       renderDashboard();
       renderInventory();
+      const avg = products.length ? products.reduce((s, p) => s + p.price, 0) / products.length : 0;
+      document.getElementById('ana-avg-price').textContent = '$' + avg.toFixed(2);
+      const lowCount = products.filter(p => getStatus(p) !== 'IN_STOCK').length;
+      document.getElementById('ana-urgency').textContent = products.length ? Math.round((lowCount / products.length) * 100) + '%' : '0%';
+      const catTotals = {};
+      products.forEach(p => { catTotals[p.category] = (catTotals[p.category] || 0) + p.price * p.stock; });
+      const topCat = Object.entries(catTotals).sort((a, b) => b[1] - a[1])[0];
+      document.getElementById('ana-top-cat').textContent = topCat ? topCat[0] : '—';
+      if (window.anaChart) window.anaChart.destroy();
+      window.anaChart = new Chart(document.getElementById('analyticsBarChart'), {
+        type: 'bar',
+        data: {
+          labels: products.map(p => p.name),
+          datasets: [
+            { label: 'On-Hand Stock', data: products.map(p => p.stock), backgroundColor: '#4f46e5' },
+            { label: 'Min Threshold', data: products.map(p => p.minStock), backgroundColor: '#f59e0b' }
+          ]
+        }
+      });
     }
 
     function handleLogin(e) {
