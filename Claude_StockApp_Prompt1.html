@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<!-- Version 1 of 4 - Basic expense tracker: add, view, edit, delete expenses (name, amount, date, category). -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Expense Tracker</title>
+<style>
+:root{
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+  --bg:#f2f5f7;--surface:#fff;--ink:#14232e;--muted:#5d6f7c;--line:#d9e1e7;--accent:#0f766e;--accent-ink:#fff;--danger:#b42318;
+  --c1:#0f766e;--c2:#c2410c;--c3:#4f46e5;--c4:#b8860b;--c5:#be185d;--c6:#64748b;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0f1a22;--surface:#17252f;--ink:#e8eff3;--muted:#9bb0bd;--line:#2a3d4a;--accent:#2dd4bf;--accent-ink:#06211e;--danger:#f97066;
+  --c1:#2dd4bf;--c2:#fb923c;--c3:#818cf8;--c4:#facc15;--c5:#f472b6;--c6:#94a3b8;color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1a22;--surface:#17252f;--ink:#e8eff3;--muted:#9bb0bd;--line:#2a3d4a;--accent:#2dd4bf;--accent-ink:#06211e;--danger:#f97066;
+  --c1:#2dd4bf;--c2:#fb923c;--c3:#818cf8;--c4:#facc15;--c5:#f472b6;--c6:#94a3b8;color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Avenir Next",Avenir,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+main{max-width:880px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:1.5rem;margin:0 0 16px;letter-spacing:-.01em}
+h2{font-size:1.05rem;margin:0 0 12px}
+.num{font-variant-numeric:tabular-nums}
+.summary{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:20px;margin-bottom:16px}
+.total{font-size:2.6rem;font-weight:700;letter-spacing:-.03em;line-height:1.1}
+.sub{color:var(--muted);font-size:.9rem}
+.bar{display:flex;height:14px;border-radius:7px;overflow:hidden;margin:16px 0 10px;background:var(--line)}
+.bar span{display:block;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.85rem;color:var(--muted)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:20px;margin-bottom:16px}
+form{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;align-items:end}
+label{display:flex;flex-direction:column;gap:4px;font-size:.85rem;color:var(--muted)}
+input,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:9px 10px;min-height:42px;width:100%}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button{font:inherit;cursor:pointer;border-radius:6px;min-height:42px;padding:0 16px;border:1px solid var(--line);background:transparent;color:var(--ink)}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
+button.small{min-height:34px;padding:0 10px;font-size:.85rem}
+button.danger{color:var(--danger);border-color:var(--danger)}
+.actions{display:flex;gap:8px}
+.err{color:var(--danger);font-size:.85rem;grid-column:1/-1;margin:0;min-height:1.2em}
+.toolbar{display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between;margin-bottom:12px}
+.toolbar select{width:auto;min-width:160px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:520px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-size:.85rem;font-weight:600;color:var(--muted)}
+td.amt,th.amt{text-align:right}
+td.row-actions{text-align:right;white-space:nowrap}
+tr.editing td{background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.empty{padding:28px 8px;text-align:center;color:var(--muted)}
+.theme{float:right;min-height:34px;font-size:.85rem}
+</style>
+</head>
+<body>
+<main>
+  <button class="theme small" id="theme" type="button" aria-label="Toggle light and dark theme">Theme</button>
+  <h1>Expense tracker</h1>
+
+  <section class="summary" aria-live="polite">
+    <div class="sub" id="scope">Total spent</div>
+    <div class="total num" id="total">£0.00</div>
+    <div class="bar" id="bar"></div>
+    <div class="legend" id="legend"></div>
+  </section>
+
+  <section class="card">
+    <h2 id="formTitle">Add an expense</h2>
+    <form id="form" novalidate>
+      <label>Name<input id="name" maxlength="80" placeholder="e.g. Weekly groceries" autocomplete="off"></label>
+      <label>Amount (£)<input id="amount" type="number" inputmode="decimal" min="0.01" step="0.01" placeholder="0.00"></label>
+      <label>Date<input id="date" type="date"></label>
+      <label>Category<select id="category"></select></label>
+      <div class="actions">
+        <button class="primary" id="submit" type="submit">Add expense</button>
+        <button id="cancel" type="button" hidden>Cancel</button>
+      </div>
+      <p class="err" id="err" role="alert"></p>
+    </form>
+  </section>
+
+  <section class="card">
+    <div class="toolbar">
+      <h2 style="margin:0">Your expenses</h2>
+      <label>Show category<select id="filter"></select></label>
+    </div>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Date</th><th>Name</th><th>Category</th><th class="amt">Amount</th><th></th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<script>
+(function(){
+  var CATS=["Food","Transport","Housing","Entertainment","Health","Other"];
+  var COLORS=["var(--c1)","var(--c2)","var(--c3)","var(--c4)","var(--c5)","var(--c6)"];
+  var KEY="expense-tracker:v1";
+  var fmt=new Intl.NumberFormat("en-GB",{style:"currency",currency:"GBP"});
+  var expenses=[],editingId=null,confirmId=null;
+
+  function load(){
+    try{var raw=localStorage.getItem(KEY);var d=raw?JSON.parse(raw):null;if(Array.isArray(d))expenses=d;}catch(e){expenses=[];}
+  }
+  function save(){try{localStorage.setItem(KEY,JSON.stringify(expenses));}catch(e){}}
+  function $(id){return document.getElementById(id);}
+  function today(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+  function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+  function fmtDate(s){var p=s.split("-");return new Date(+p[0],+p[1]-1,+p[2]).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"});}
+  function catColor(c){var i=CATS.indexOf(c);return COLORS[i<0?5:i];}
+
+  function fillSelects(){
+    $("category").innerHTML=CATS.map(function(c){return "<option>"+c+"</option>";}).join("");
+    $("filter").innerHTML="<option value=''>All categories</option>"+CATS.map(function(c){return "<option>"+c+"</option>";}).join("");
+  }
+
+  function render(){
+    var f=$("filter").value;
+    var list=expenses.filter(function(e){return !f||e.category===f;})
+      .sort(function(a,b){return b.date.localeCompare(a.date)||b.id-a.id;});
+    var total=list.reduce(function(s,e){return s+e.amount;},0);
+    $("total").textContent=fmt.format(total);
+    $("scope").textContent=f?("Total spent on "+f.toLowerCase()):"Total spent";
+
+    var by={};list.forEach(function(e){by[e.category]=(by[e.category]||0)+e.amount;});
+    var cats=Object.keys(by).sort(function(a,b){return by[b]-by[a];});
+    $("bar").innerHTML=cats.map(function(c){return "<span title='"+esc(c)+"' style='width:"+(by[c]/total*100)+"%;background:"+catColor(c)+"'></span>";}).join("");
+    $("legend").innerHTML=cats.length?cats.map(function(c){return "<span><i class='dot' style='background:"+catColor(c)+"'></i>"+esc(c)+" <span class='num'>"+fmt.format(by[c])+"</span></span>";}).join(""):"<span>Add an expense to see where your money goes.</span>";
+
+    if(!list.length){
+      $("rows").innerHTML="<tr><td colspan='5' class='empty'>"+(expenses.length?"No expenses in this category.":"No expenses yet. Add your first one above.")+"</td></tr>";
+      return;
+    }
+    $("rows").innerHTML=list.map(function(e){
+      var del=confirmId===e.id
+        ?"<button class='small danger' data-act='yes' data-id='"+e.id+"'>Confirm delete</button> <button class='small' data-act='no'>Keep</button>"
+        :"<button class='small' data-act='edit' data-id='"+e.id+"'>Edit</button> <button class='small danger' data-act='del' data-id='"+e.id+"'>Delete</button>";
+      return "<tr class='"+(editingId===e.id?"editing":"")+"'><td class='num'>"+fmtDate(e.date)+"</td><td>"+esc(e.name)+"</td><td><i class='dot' style='background:"+catColor(e.category)+"'></i>"+esc(e.category)+"</td><td class='amt num'>"+fmt.format(e.amount)+"</td><td class='row-actions'>"+del+"</td></tr>";
+    }).join("");
+  }
+
+  function resetForm(){
+    editingId=null;$("form").reset();$("date").value=today();$("category").value=CATS[0];
+    $("formTitle").textContent="Add an expense";$("submit").textContent="Add expense";$("cancel").hidden=true;$("err").textContent="";
+  }
+
+  $("form").addEventListener("submit",function(ev){
+    ev.preventDefault();
+    var name=$("name").value.trim(),amount=parseFloat($("amount").value),date=$("date").value,category=$("category").value;
+    if(!name){$("err").textContent="Enter a name for this expense.";$("name").focus();return;}
+    if(!(amount>0)){$("err").textContent="Enter an amount greater than zero.";$("amount").focus();return;}
+    if(!date){$("err").textContent="Choose a date.";$("date").focus();return;}
+    amount=Math.round(amount*100)/100;
+    if(editingId!==null){
+      expenses=expenses.map(function(e){return e.id===editingId?{id:e.id,name:name,amount:amount,date:date,category:category}:e;});
+    }else{
+      expenses.push({id:Date.now(),name:name,amount:amount,date:date,category:category});
+    }
+    save();resetForm();render();
+  });
+  $("cancel").addEventListener("click",function(){resetForm();render();});
+  $("filter").addEventListener("change",function(){confirmId=null;render();});
+
+  $("rows").addEventListener("click",function(ev){
+    var b=ev.target.closest("button");if(!b)return;
+    var id=+b.getAttribute("data-id"),act=b.getAttribute("data-act");
+    if(act==="edit"){
+      var e=expenses.find(function(x){return x.id===id;});if(!e)return;
+      editingId=id;confirmId=null;
+      $("name").value=e.name;$("amount").value=e.amount;$("date").value=e.date;$("category").value=e.category;
+      $("formTitle").textContent="Edit expense";$("submit").textContent="Save changes";$("cancel").hidden=false;$("err").textContent="";
+      $("name").focus();window.scrollTo({top:0,behavior:"smooth"});
+    }else if(act==="del"){confirmId=id;}
+    else if(act==="no"){confirmId=null;}
+    else if(act==="yes"){
+      expenses=expenses.filter(function(x){return x.id!==id;});confirmId=null;save();
+      if(editingId===id)resetForm();
+    }
+    render();
+  });
+
+  $("theme").addEventListener("click",function(){
+    var r=document.documentElement,dark=r.getAttribute("data-theme")?r.getAttribute("data-theme")==="dark":window.matchMedia("(prefers-color-scheme: dark)").matches;
+    r.setAttribute("data-theme",dark?"light":"dark");
+  });
+
+  load();fillSelects();resetForm();render();
+})();
+</script>
+</body>
+</html>
