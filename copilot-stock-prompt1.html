@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stock Management Application</title>
+<style>
+body{font-family:Segoe UI,Arial,sans-serif;background:#f4f6f9;margin:0;padding:20px}
+.container{max-width:1200px;margin:auto}
+.card{background:#fff;border-radius:10px;padding:20px;margin-bottom:20px;box-shadow:0 2px 8px rgba(0,0,0,.1)}
+.dashboard{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:15px}
+.metric{padding:20px;border-radius:10px;color:#fff;text-align:center}
+.blue{background:#2563eb}.green{background:#10b981}.red{background:#ef4444}
+input{padding:10px;margin:5px;width:calc(100% - 22px)}
+button{padding:10px 15px;border:none;border-radius:6px;cursor:pointer;margin:2px}
+.save{background:#10b981;color:#fff}.edit{background:#f59e0b;color:#fff}.delete{background:#ef4444;color:#fff}
+table{width:100%;border-collapse:collapse}th,td{padding:10px;border-bottom:1px solid #ddd;text-align:left}
+thead{background:#1f2937;color:#fff}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>Stock Management Application</h1>
+<div class="dashboard">
+<div class="metric blue"><h3>Total Products</h3><h2 id="totalProducts">0</h2></div>
+<div class="metric green"><h3>Total Stock</h3><h2 id="totalStock">0</h2></div>
+<div class="metric red"><h3>Low Stock Items</h3><h2 id="lowStock">0</h2></div>
+</div>
+<div class="card">
+<h2>Add / Edit Product</h2>
+<input id="name" placeholder="Product Name">
+<input id="category" placeholder="Category">
+<input id="quantity" type="number" placeholder="Quantity">
+<button class="save" onclick="saveProduct()">Save Product</button>
+</div>
+<div class="card">
+<input id="search" placeholder="Search products..." oninput="renderTable()">
+</div>
+<div class="card">
+<table>
+<thead><tr><th>Product</th><th>Category</th><th>Quantity</th><th>Status</th><th>Actions</th></tr></thead>
+<tbody id="tableBody"></tbody>
+</table>
+</div>
+</div>
+<script>
+let products=JSON.parse(localStorage.getItem('products')||'[]');
+let editIndex=-1;
+function persist(){localStorage.setItem('products',JSON.stringify(products));}
+function saveProduct(){
+ const name=document.getElementById('name').value.trim();
+ const category=document.getElementById('category').value.trim();
+ const quantity=parseInt(document.getElementById('quantity').value)||0;
+ if(!name||!category){alert('Please enter product name and category');return;}
+ const product={name,category,quantity};
+ if(editIndex>-1){products[editIndex]=product;editIndex=-1;} else {products.push(product);} 
+ document.getElementById('name').value='';document.getElementById('category').value='';document.getElementById('quantity').value='';
+ persist();renderTable();updateDashboard();
+}
+function editProduct(i){let p=products[i];name.value=p.name;category.value=p.category;quantity.value=p.quantity;editIndex=i;}
+function deleteProduct(i){if(confirm('Delete product?')){products.splice(i,1);persist();renderTable();updateDashboard();}}
+function renderTable(){
+ const q=document.getElementById('search').value.toLowerCase();
+ const body=document.getElementById('tableBody');body.innerHTML='';
+ products.filter(p=>p.name.toLowerCase().includes(q)||p.category.toLowerCase().includes(q)).forEach((p,i)=>{
+ body.innerHTML+=`<tr><td>${p.name}</td><td>${p.category}</td><td>${p.quantity}</td><td>${p.quantity<10?'Low Stock':'OK'}</td><td><button class='edit' onclick='editProduct(${i})'>Edit</button><button class='delete' onclick='deleteProduct(${i})'>Delete</button></td></tr>`;
+ });
+}
+function updateDashboard(){
+ totalProducts.textContent=products.length;
+ totalStock.textContent=products.reduce((a,b)=>a+b.quantity,0);
+ lowStock.textContent=products.filter(p=>p.quantity<10).length;
+}
+renderTable();updateDashboard();
+</script>
+</body></html>
