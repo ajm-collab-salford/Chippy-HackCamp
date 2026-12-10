@@ -1,24 +1,527 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Expense Tracker With Budget Management</title>
+
+<style>
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:Arial,sans-serif;
+}
+
+body{
+    background:#f4f6f9;
+    padding:20px;
+}
+
+.container{
+    max-width:1000px;
+    margin:auto;
+    background:#fff;
+    padding:20px;
+    border-radius:10px;
+}
+
+h1{
+    text-align:center;
+    margin-bottom:20px;
+}
+
+h2{
+    margin:20px 0 10px;
+}
+
+form{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
+    gap:10px;
+    margin-bottom:20px;
+}
+
+input,
+select,
+button{
+    padding:10px;
+}
+
+button{
+    border:none;
+    background:#0078d7;
+    color:white;
+    cursor:pointer;
+    border-radius:5px;
+}
+
+table{
+    width:100%;
+    border-collapse:collapse;
+}
+
+th,td{
+    border:1px solid #ddd;
+    padding:10px;
+    text-align:center;
+}
+
+th{
+    background:#0078d7;
+    color:white;
+}
+
+.edit-btn{
+    background:orange;
+}
+
+.delete-btn{
+    background:red;
+}
+
+.budget-card{
+    background:#fafafa;
+    padding:15px;
+    border-left:5px solid green;
+    margin-bottom:10px;
+}
+
+.warning{
+    border-left-color:orange;
+}
+
+.danger{
+    border-left-color:red;
+}
+
+.progress{
+    width:100%;
+    height:20px;
+    background:#ddd;
+    border-radius:10px;
+    overflow:hidden;
+    margin-top:8px;
+}
+
+.progress-fill{
+    height:100%;
+}
+
+.summary{
+    font-size:20px;
+    margin:20px 0;
+    font-weight:bold;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>Expense Tracker</h1>
+
 <h2>Budget Management</h2>
 
 <form id="budgetForm">
-    <input
-        type="number"
-        id="monthlyBudget"
-        placeholder="Monthly Budget (£)"
-        min="0"
-        required>
 
-    <select id="budgetCategory">
-        <option value="Overall">Overall Budget</option>
-        <option>Food</option>
-        <option>Transport</option>
-        <option>Shopping</option>
-        <option>Bills</option>
-        <option>Entertainment</option>
-        <option>Other</option>
-    </select>
+<input
+type="number"
+id="budgetAmount"
+placeholder="Budget Amount"
+required>
 
-    <button type="submit">Save Budget</button>
+<select id="budgetCategory">
+
+<option value="Overall">
+Overall Budget
+</option>
+
+<option>Food</option>
+<option>Transport</option>
+<option>Shopping</option>
+<option>Bills</option>
+<option>Entertainment</option>
+<option>Other</option>
+
+</select>
+
+<button type="submit">
+Save Budget
+</button>
+
 </form>
 
-<div id="budgetDisplay"></div>
+<div id="budgetContainer"></div>
+
+<h2>Add Expense</h2>
+
+<form id="expenseForm">
+
+<input
+type="text"
+id="name"
+placeholder="Expense Name"
+required>
+
+<input
+type="number"
+id="amount"
+placeholder="Amount"
+required>
+
+<input
+type="date"
+id="date"
+required>
+
+<select id="category">
+
+<option>Food</option>
+<option>Transport</option>
+<option>Shopping</option>
+<option>Bills</option>
+<option>Entertainment</option>
+<option>Other</option>
+
+</select>
+
+<button type="submit">
+Save Expense
+</button>
+
+</form>
+
+<div class="summary">
+Total Spending:
+£<span id="totalAmount">0.00</span>
+</div>
+
+<table>
+
+<thead>
+<tr>
+<th>Name</th>
+<th>Amount</th>
+<th>Date</th>
+<th>Category</th>
+<th>Actions</th>
+</tr>
+</thead>
+
+<tbody id="expenseTable"></tbody>
+
+</table>
+
+</div>
+
+<script>
+
+let expenses =
+JSON.parse(
+localStorage.getItem("expenses")
+) || [];
+
+let budgets =
+JSON.parse(
+localStorage.getItem("budgets")
+) || {};
+
+let editIndex = -1;
+
+expenseForm.addEventListener(
+"submit",
+function(e){
+
+    e.preventDefault();
+
+    const expense = {
+
+        name:name.value,
+
+        amount:Number(amount.value),
+
+        date:date.value,
+
+        category:category.value
+    };
+
+    if(editIndex===-1){
+
+        expenses.push(expense);
+
+    }else{
+
+        expenses[editIndex]=expense;
+
+        editIndex=-1;
+    }
+
+    localStorage.setItem(
+        "expenses",
+        JSON.stringify(expenses)
+    );
+
+    this.reset();
+
+    render();
+});
+
+budgetForm.addEventListener(
+"submit",
+function(e){
+
+    e.preventDefault();
+
+    budgets[
+    budgetCategory.value
+    ]=
+    Number(
+    budgetAmount.value
+    );
+
+    localStorage.setItem(
+    "budgets",
+    JSON.stringify(budgets)
+    );
+
+    renderBudgets();
+
+    this.reset();
+});
+
+function editExpense(index){
+
+    const expense =
+    expenses[index];
+
+    name.value =
+    expense.name;
+
+    amount.value =
+    expense.amount;
+
+    date.value =
+    expense.date;
+
+    category.value =
+    expense.category;
+
+    editIndex =
+    index;
+}
+
+function deleteExpense(index){
+
+    expenses.splice(
+    index,
+    1
+    );
+
+    localStorage.setItem(
+    "expenses",
+    JSON.stringify(expenses)
+    );
+
+    render();
+}
+
+function displayExpenses(){
+
+    expenseTable.innerHTML="";
+
+    expenses.forEach((expense,index)=>{
+
+        expenseTable.innerHTML += `
+
+        <tr>
+
+        <td>${expense.name}</td>
+
+        <td>
+        £${expense.amount.toFixed(2)}
+        </td>
+
+        <td>${expense.date}</td>
+
+        <td>${expense.category}</td>
+
+        <td>
+
+        <button
+        class="edit-btn"
+        onclick="editExpense(${index})">
+
+        Edit
+
+        </button>
+
+        <button
+        class="delete-btn"
+        onclick="deleteExpense(${index})">
+
+        Delete
+
+        </button>
+
+        </td>
+
+        </tr>
+
+        `;
+    });
+}
+
+function renderBudgets(){
+
+    budgetContainer.innerHTML="";
+
+    for(let category in budgets){
+
+        const budget =
+        budgets[category];
+
+        const spent =
+        category==="Overall"
+        ?
+
+        expenses.reduce(
+        (a,b)=>a+b.amount,
+        0
+        )
+
+        :
+
+        expenses
+        .filter(
+        e=>e.category===category
+        )
+        .reduce(
+        (a,b)=>a+b.amount,
+        0
+        );
+
+        const remaining =
+        budget-spent;
+
+        const percent =
+        budget>0
+        ?
+        (spent/budget)*100
+        :
+        0;
+
+        let status =
+        "Within Budget";
+
+        let cardClass =
+        "";
+
+        let colour =
+        "#28a745";
+
+        if(percent>=100){
+
+            cardClass=
+            "danger";
+
+            colour=
+            "red";
+
+            status=
+            "Budget Exceeded";
+        }
+
+        else if(percent>=80){
+
+            cardClass=
+            "warning";
+
+            colour=
+            "orange";
+
+            status=
+            "Warning: 80% Used";
+        }
+
+        budgetContainer.innerHTML += `
+
+        <div class="budget-card ${cardClass}">
+
+        <h3>${category}</h3>
+
+        <p>
+        Budget:
+        £${budget.toFixed(2)}
+        </p>
+
+        <p>
+        Spent:
+        £${spent.toFixed(2)}
+        </p>
+
+        <p>
+        Remaining:
+        £${remaining.toFixed(2)}
+        </p>
+
+        <p>
+        Usage:
+        ${percent.toFixed(1)}%
+        </p>
+
+        <strong>
+        ${status}
+        </strong>
+
+        <div class="progress">
+
+        <div
+        class="progress-fill"
+        style="
+        width:${Math.min(percent,100)}%;
+        background:${colour};
+        ">
+        </div>
+
+        </div>
+
+        </div>
+
+        `;
+    }
+}
+
+function updateTotal(){
+
+    const total =
+    expenses.reduce(
+    (a,b)=>a+b.amount,
+    0
+    );
+
+    totalAmount.textContent =
+    total.toFixed(2);
+}
+
+function render(){
+
+    displayExpenses();
+
+    renderBudgets();
+
+    updateTotal();
+}
+
+render();
+
+</script>
+
+</body>
+</html>
