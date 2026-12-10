@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Manchester Weather - Expandable 14-Day</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; background: linear-gradient(135deg, #1e293b 0%, #334155 100%); }
+    .glass { background: rgba(255,255,255,0.1); backdrop-filter: blur(14px); border: 1px solid rgba(255,255,255,0.18); }
+    .sub { background: rgba(15,23,42,0.28); border: 1px solid rgba(255,255,255,0.1); }
+    .expand-wrapper { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.4s ease; }
+    .expand-wrapper.open { grid-template-rows: 1fr; }
+    .expand-inner { overflow: hidden; }
+  </style>
+</head>
+<body class="min-h-screen text-white p-4 sm:p-10">
+  <div class="max-w-3xl mx-auto glass rounded-3xl p-6 sm:p-8 shadow-2xl">
+    <div class="flex items-center justify-between pb-5 border-b border-white/15">
+      <div>
+        <p class="text-xs uppercase tracking-widest text-sky-300">Manchester, UK</p>
+        <h1 class="text-3xl font-bold mt-1"><span id="temp">--</span>°C</h1>
+        <p id="cond" class="text-white/80 text-sm">Loading...</p>
+      </div>
+      <div class="text-right text-xs text-white/70 space-y-1">
+        <p>Wind: <strong id="wind">-- mph</strong></p>
+        <p>Humidity: <strong id="hum">--%</strong></p>
+      </div>
+    </div>
+
+    <div id="threeDay" class="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-5"></div>
+
+    <button id="expandBtn" class="mt-6 w-full py-3 rounded-2xl bg-white/15 hover:bg-white/25 font-semibold text-sm transition">
+      Expand Detailed 14-Day Forecast
+    </button>
+
+    <div id="expandWrap" class="expand-wrapper">
+      <div class="expand-inner">
+        <div class="pt-6 mt-5 border-t border-white/15 space-y-6">
+          <div>
+            <h2 class="text-xs uppercase tracking-wider text-white/70 mb-2">Next 24 Hours</h2>
+            <div id="hourly" class="flex gap-2.5 overflow-x-auto pb-2"></div>
+          </div>
+          <div>
+            <h2 class="text-xs uppercase tracking-wider text-white/70 mb-2">14-Day Forecast</h2>
+            <div id="fourteenDay" class="space-y-2"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    const labelFor = c => c === 0 ? 'Clear' : [1,2].includes(c) ? 'Partly Cloudy' : c === 3 ? 'Overcast' : [61,63,65,80,81,82].includes(c) ? 'Rain' : 'Cloudy';
+    fetch('https://api.open-meteo.com/v1/forecast?latitude=53.4808&longitude=-2.2426&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&hourly=temperature_2m,precipitation_probability,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max&wind_speed_unit=mph&timezone=Europe%2FLondon&forecast_days=14')
+      .then(r => r.json()).then(d => {
+        document.getElementById('temp').textContent = Math.round(d.current.temperature_2m);
+        document.getElementById('cond').textContent = labelFor(d.current.weather_code);
+        document.getElementById('wind').textContent = Math.round(d.current.wind_speed_10m) + ' mph';
+        document.getElementById('hum').textContent = Math.round(d.current.relative_humidity_2m) + '%';
+        document.getElementById('threeDay').innerHTML = [0,1,2].map(i => `
+          <div class="sub rounded-2xl p-3.5">
+            <p class="font-semibold text-sm">${i===0?'Today':i===1?'Tomorrow':d.daily.time[i]}</p>
+            <p class="text-xs text-white/65">${labelFor(d.daily.weather_code[i])}</p>
+            <p class="text-sm font-bold mt-1.5">${Math.round(d.daily.temperature_2m_max[i])}° / <span class="text-white/60 font-normal">${Math.round(d.daily.temperature_2m_min[i])}°</span></p>
+          </div>`).join('');
+        document.getElementById('hourly').innerHTML = d.hourly.time.slice(0,24).map((t,i) => `
+          <div class="sub rounded-2xl px-3 py-2.5 min-w-[76px] text-center shrink-0">
+            <p class="text-xs text-white/70">${t.slice(11,16)}</p>
+            <p class="font-bold text-sm my-1">${Math.round(d.hourly.temperature_2m[i])}°</p>
+            <p class="text-[11px] text-sky-300">${d.hourly.precipitation_probability[i] ?? 0}%</p>
+          </div>`).join('');
+        document.getElementById('fourteenDay').innerHTML = d.daily.time.map((day,i) => `
+          <div class="sub rounded-2xl px-4 py-2.5 flex items-center justify-between text-sm">
+            <span class="font-medium">${i===0?'Today':i===1?'Tomorrow':day}</span>
+            <span class="text-white/70 text-xs">${labelFor(d.daily.weather_code[i])}</span>
+            <span><strong>${Math.round(d.daily.temperature_2m_max[i])}°</strong> / <span class="text-white/60">${Math.round(d.daily.temperature_2m_min[i])}°</span></span>
+          </div>`).join('');
+      });
+    let open = false;
+    document.getElementById('expandBtn').onclick = () => {
+      open = !open;
+      document.getElementById('expandWrap').classList.toggle('open', open);
+      document.getElementById('expandBtn').textContent = open ? 'Collapse Detailed Forecast' : 'Expand Detailed 14-Day Forecast';
+    };
+  </script>
+</body>
+</html>
