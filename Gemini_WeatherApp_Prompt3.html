@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UK Weather Forecast - Multi-City</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; background: linear-gradient(135deg, #1e293b 0%, #334155 100%); }
+    .glass { background: rgba(255,255,255,0.1); backdrop-filter: blur(14px); border: 1px solid rgba(255,255,255,0.18); }
+    .sub { background: rgba(15,23,42,0.28); border: 1px solid rgba(255,255,255,0.1); }
+    select option { background-color: #1e293b; color: #fff; }
+  </style>
+</head>
+<body class="min-h-screen text-white p-4 sm:p-10">
+  <div class="max-w-3xl mx-auto glass rounded-3xl p-6 sm:p-8 shadow-2xl">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-white/15">
+      <div>
+        <p class="text-xs uppercase tracking-widest text-sky-300">UK Weather</p>
+        <select id="citySel" class="mt-1 bg-white/15 border border-white/25 rounded-xl px-3.5 py-2 text-2xl font-bold"></select>
+        <p id="region" class="text-xs text-white/70 mt-1"></p>
+      </div>
+      <div class="text-left sm:text-right">
+        <span id="temp" class="text-5xl font-bold">--</span><span class="text-xl ml-1">°C</span>
+        <p id="cond" class="text-sm text-white/80">Loading...</p>
+      </div>
+    </div>
+    <div id="threeDay" class="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-5"></div>
+  </div>
+  <script>
+    const CITIES = [
+      { id:'manchester', name:'Manchester', region:'Greater Manchester, England', lat:53.4808, lon:-2.2426 },
+      { id:'london', name:'London', region:'Greater London, England', lat:51.5074, lon:-0.1278 },
+      { id:'edinburgh', name:'Edinburgh', region:'Lothian, Scotland', lat:55.9533, lon:-3.1883 },
+      { id:'cardiff', name:'Cardiff', region:'South Glamorgan, Wales', lat:51.4816, lon:-3.1791 },
+      { id:'belfast', name:'Belfast', region:'County Antrim, Northern Ireland', lat:54.5973, lon:-5.9301 }
+    ];
+    const sel = document.getElementById('citySel');
+    sel.innerHTML = CITIES.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+    const labelFor = c => c === 0 ? 'Clear' : [1,2].includes(c) ? 'Partly Cloudy' : c === 3 ? 'Overcast' : [61,63,65,80,81,82].includes(c) ? 'Rain' : 'Cloudy';
+    function loadCity(city) {
+      document.getElementById('region').textContent = city.region;
+      fetch(`https://api.open-meteo.com/v1/forecast?latitude=${city.lat}&longitude=${city.lon}&current=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=Europe%2FLondon&forecast_days=3`)
+        .then(r => r.json()).then(d => {
+          document.getElementById('temp').textContent = Math.round(d.current.temperature_2m);
+          document.getElementById('cond').textContent = labelFor(d.current.weather_code);
+          document.getElementById('threeDay').innerHTML = [0,1,2].map(i => `
+            <div class="sub rounded-2xl p-3.5">
+              <p class="font-semibold text-sm">${i===0?'Today':i===1?'Tomorrow':d.daily.time[i]}</p>
+              <p class="text-xs text-white/65">${labelFor(d.daily.weather_code[i])}</p>
+              <p class="text-sm font-bold mt-1.5">${Math.round(d.daily.temperature_2m_max[i])}° / <span class="text-white/60 font-normal">${Math.round(d.daily.temperature_2m_min[i])}°</span></p>
+            </div>`).join('');
+        });
+    }
+    sel.onchange = () => loadCity(CITIES.find(c => c.id === sel.value));
+    loadCity(CITIES[0]);
+  </script>
+</body>
+</html>
