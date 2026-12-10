@@ -1,0 +1,587 @@
+let expenses =
+    JSON.parse(
+        localStorage.getItem("expenses")
+    ) || [];
+
+let budgets =
+    JSON.parse(
+        localStorage.getItem("budgets")
+    ) || {};
+
+let recurringExpenses =
+    JSON.parse(
+        localStorage.getItem("recurringExpenses")
+    ) || [];
+
+let editIndex = -1;
+
+let categoryChart;
+let monthlyChart;
+
+/* ======================
+   EXPENSES
+====================== */
+
+expenseForm.addEventListener(
+    "submit",
+    function(e){
+
+        e.preventDefault();
+
+        const expense = {
+
+            name:
+            document.getElementById("name").value,
+
+            amount:
+                Number(
+                    document.getElementById("amount").value
+                ),
+
+            date:
+            document.getElementById("date").value,
+
+            category:
+            document.getElementById("category").value
+        };
+
+        expenses.push(expense);
+
+        localStorage.setItem(
+            "expenses",
+            JSON.stringify(expenses)
+        );
+
+        this.reset();
+
+        render();
+    });
+
+/* ======================
+   BUDGETS
+====================== */
+
+budgetForm.addEventListener(
+    "submit",
+    function(e){
+
+        e.preventDefault();
+
+        budgets[
+            budgetCategory.value
+            ]=
+            Number(
+                budgetAmount.value
+            );
+
+        localStorage.setItem(
+            "budgets",
+            JSON.stringify(budgets)
+        );
+
+        renderBudgets();
+
+        this.reset();
+    });
+
+function renderBudgets(){
+
+    budgetContainer.innerHTML="";
+
+    for(let category in budgets){
+
+        const budget =
+            budgets[category];
+
+        const spent =
+            category==="Overall"
+                ?
+                expenses.reduce(
+                    (a,b)=>a+b.amount,
+                    0
+                )
+                :
+                expenses
+                    .filter(
+                        e=>e.category===category
+                    )
+                    .reduce(
+                        (a,b)=>a+b.amount,
+                        0
+                    );
+
+        const percent =
+            budget>0
+                ? (spent/budget)*100
+                : 0;
+
+        let status="";
+        let color="green";
+
+        if(percent>=100){
+
+            status="Budget Exceeded";
+            color="red";
+
+        }
+        else if(percent>=80){
+
+            status="Warning 80% Used";
+            color="orange";
+
+        }
+        else{
+
+            status="Within Budget";
+        }
+
+        budgetContainer.innerHTML += `
+
+        <div>
+
+            <strong>${category}</strong>
+            <br>
+
+            £${spent.toFixed(2)}
+            /
+            £${budget.toFixed(2)}
+
+            (${percent.toFixed(0)}%)
+
+            <div class="progress">
+
+                <div
+                class="progress-fill"
+                style="
+                width:${Math.min(percent,100)}%;
+                background:${color};">
+
+                </div>
+
+            </div>
+
+            <small>${status}</small>
+
+        </div>
+
+        <hr>
+
+        `;
+    }
+}
+
+/* ======================
+   RECURRING EXPENSES
+====================== */
+
+recurringForm.addEventListener(
+    "submit",
+    function(e){
+
+        e.preventDefault();
+
+        recurringExpenses.push({
+
+            name:
+            recurringName.value,
+
+            amount:
+                Number(
+                    recurringAmount.value
+                ),
+
+            category:
+            recurringCategory.value
+
+        });
+
+        localStorage.setItem(
+            "recurringExpenses",
+            JSON.stringify(
+                recurringExpenses
+            )
+        );
+
+        renderRecurring();
+
+        this.reset();
+    });
+
+function renderRecurring(){
+
+    recurringTable.innerHTML="";
+
+    recurringExpenses.forEach(
+        (expense,index)=>{
+
+            recurringTable.innerHTML += `
+
+        <tr>
+
+        <td>${expense.name}</td>
+
+        <td>
+            £${expense.amount.toFixed(2)}
+        </td>
+
+        <td>${expense.category}</td>
+
+        <td>
+
+            <button
+            onclick=
+            "deleteRecurring(${index})">
+
+            Delete
+
+            </button>
+
+        </td>
+
+        </tr>
+
+        `;
+
+        });
+
+}
+
+function deleteRecurring(index){
+
+    recurringExpenses.splice(
+        index,
+        1
+    );
+
+    localStorage.setItem(
+        "recurringExpenses",
+        JSON.stringify(
+            recurringExpenses
+        )
+    );
+
+    renderRecurring();
+}
+
+/* ======================
+   EXPENSE TABLE
+====================== */
+
+function displayExpenses(){
+
+    expenseTable.innerHTML="";
+
+    expenses.forEach(
+        (expense,index)=>{
+
+            expenseTable.innerHTML += `
+
+        <tr>
+
+            <td>${expense.name}</td>
+
+            <td>
+            £${expense.amount.toFixed(2)}
+            </td>
+
+            <td>
+            ${expense.date}
+            </td>
+
+            <td>
+            ${expense.category}
+            </td>
+
+            <td>
+
+                <button
+                onclick=
+                "deleteExpense(${index})">
+
+                Delete
+
+                </button>
+
+            </td>
+
+        </tr>
+
+        `;
+        });
+}
+
+function deleteExpense(index){
+
+    expenses.splice(index,1);
+
+    localStorage.setItem(
+        "expenses",
+        JSON.stringify(expenses)
+    );
+
+    render();
+}
+
+/* ======================
+   ANALYTICS
+====================== */
+
+function categoryTotals(){
+
+    const totals={};
+
+    expenses.forEach(expense=>{
+
+        totals[
+            expense.category
+            ]=
+
+            (totals[
+                expense.category
+                ]||0)
+
+            +
+
+            expense.amount;
+
+    });
+
+    return totals;
+}
+
+function monthlyTotals(){
+
+    const monthly={};
+
+    expenses.forEach(expense=>{
+
+        const month =
+            expense.date.slice(0,7);
+
+        monthly[month] =
+            (monthly[month]||0)
+            +
+            expense.amount;
+
+    });
+
+    return monthly;
+}
+
+function updateAnalytics(){
+
+    const total =
+        expenses.reduce(
+            (a,b)=>a+b.amount,
+            0
+        );
+
+    totalExpenses.textContent =
+        "£"+
+        total.toFixed(2);
+
+    const categories =
+        categoryTotals();
+
+    let highest =
+        "None";
+
+    let max = 0;
+
+    Object.keys(
+        categories
+    ).forEach(cat=>{
+
+        if(
+            categories[cat]>max
+        ){
+
+            max=
+                categories[cat];
+
+            highest=
+                cat;
+        }
+    });
+
+    highestCategory.textContent =
+        highest;
+
+    const months =
+        Object.values(
+            monthlyTotals()
+        );
+
+    let trend =
+        "Not Enough Data";
+
+    if(months.length>=2){
+
+        const current =
+            months[months.length-1];
+
+        const previous =
+            months[months.length-2];
+
+        if(current>previous)
+            trend="Increasing 📈";
+
+        else if(current<previous)
+            trend="Decreasing 📉";
+
+        else
+            trend="Stable";
+    }
+
+    spendingTrend.textContent =
+        trend;
+}
+
+function renderCharts(){
+
+    const categories =
+        categoryTotals();
+
+    if(categoryChart)
+        categoryChart.destroy();
+
+    categoryChart =
+        new Chart(
+
+            document.getElementById(
+                "categoryChart"
+            ),
+
+            {
+                type:"pie",
+
+                data:{
+
+                    labels:
+                        Object.keys(
+                            categories
+                        ),
+
+                    datasets:[{
+
+                        data:
+                            Object.values(
+                                categories
+                            )
+
+                    }]
+                }
+            }
+        );
+
+    const monthly =
+        monthlyTotals();
+
+    if(monthlyChart)
+        monthlyChart.destroy();
+
+    monthlyChart =
+        new Chart(
+
+            document.getElementById(
+                "monthlyChart"
+            ),
+
+            {
+                type:"line",
+
+                data:{
+
+                    labels:
+                        Object.keys(
+                            monthly
+                        ),
+
+                    datasets:[{
+
+                        label:
+                            "Monthly Spending",
+
+                        data:
+                            Object.values(
+                                monthly
+                            )
+
+                    }]
+                }
+            }
+        );
+}
+
+/* ======================
+   CSV REPORT
+====================== */
+
+function downloadReport(){
+
+    const month =
+        reportMonth.value;
+
+    if(!month){
+
+        alert(
+            "Select a Month"
+        );
+
+        return;
+    }
+
+    const filtered =
+        expenses.filter(
+            expense=>
+                expense.date
+                    .startsWith(month)
+        );
+
+    let csv =
+        "Name,Amount,Category,Date\n";
+
+    filtered.forEach(expense=>{
+
+        csv+=
+            `${expense.name},
+${expense.amount},
+${expense.category},
+${expense.date}\n`;
+    });
+
+    const blob =
+        new Blob([csv],{
+            type:"text/csv"
+        });
+
+    const link =
+        document.createElement("a");
+
+    link.href=
+        URL.createObjectURL(blob);
+
+    link.download=
+        `${month}-report.csv`;
+
+    link.click();
+}
+
+/* ======================
+   RENDER
+====================== */
+
+function render(){
+
+    displayExpenses();
+
+    renderBudgets();
+
+    renderRecurring();
+
+    updateAnalytics();
+
+    renderCharts();
+}
+
+render();
