@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SpendWise | Expense Tracker</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f7fb;color:#182235;font:14px system-ui,sans-serif}main{max-width:1100px;margin:40px auto;padding:20px}header,.toolbar,.actions{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}h1{margin:8px 0;font-size:30px}h2{margin:0 0 8px}p{color:#64748b}.brand{color:#4f46e5;font-weight:bold;letter-spacing:2px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:24px 0}.panel,.stat{background:white;border:1px solid #e5e9f0;border-radius:12px;padding:20px}.stat strong{display:block;font-size:27px;margin:10px 0}.stat span,small{color:#64748b}button,input,select{font:inherit;border-radius:8px;padding:11px}button{border:0;cursor:pointer;background:#4f46e5;color:white;font-weight:600}button.secondary{background:#eef0f6;color:#475569}button.danger{background:#fee2e2;color:#b91c1c}input,select{border:1px solid #dce1e9;background:white;min-width:0}input:focus,select:focus{outline:2px solid #a5b4fc}.toolbar{margin:20px 0}.toolbar input{flex:2}.toolbar select{flex:1}.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;text-align:left;white-space:nowrap}th,td{padding:14px 10px;border-bottom:1px solid #eef1f5}th{background:#f8fafc;color:#64748b;font-size:12px}.tag{background:#eef0ff;color:#4f46a5;padding:5px 9px;border-radius:20px;font-size:12px}.empty{text-align:center;color:#64748b;padding:35px}dialog{border:0;border-radius:16px;padding:25px;width:min(430px,92vw);box-shadow:0 20px 60px #0003}dialog::backdrop{background:#10182866}label{display:block;font-weight:600;margin:14px 0 6px}form input,form select{width:100%}form .actions{justify-content:flex-end;margin-top:24px}footer{text-align:center;margin-top:20px;color:#64748b}@media(max-width:600px){main{margin:0;padding:12px}.stats{gap:6px}.stat{padding:10px}.stat strong{font-size:19px}.toolbar>*{width:100%;flex:auto!important}.panel{padding:12px}}
+</style>
+</head>
+<body>
+<main>
+<header><div><div class="brand">SPENDWISE</div><h1>Expense tracker</h1><p>Manage your everyday spending in one place.</p></div><button id="add">+ Add expense</button></header>
+<section class="stats"><div class="stat"><span>Total expenses</span><strong id="total">£0.00</strong><small>All-time spending</small></div><div class="stat"><span>This month</span><strong id="monthly">£0.00</strong><small>Monthly spending</small></div><div class="stat"><span>Transactions</span><strong id="count">0</strong><small>Recorded expenses</small></div></section>
+<section class="panel"><h2>All expenses</h2><p>View and manage your transaction history.</p><div class="toolbar"><input id="search" placeholder="Search expenses..." aria-label="Search expenses"><select id="filter" aria-label="Filter category"></select><select id="sort" aria-label="Sort expenses"><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="highest">Highest amount</option><option value="lowest">Lowest amount</option></select></div><div class="scroll"><table><thead><tr><th>Expense name</th><th>Category</th><th>Date</th><th>Amount</th><th>Actions</th></tr></thead><tbody id="rows"></tbody></table></div><div class="toolbar"><small id="summary"></small><button class="secondary" id="clear">Clear all expenses</button></div></section>
+<footer id="storage-note">Data is stored locally in this browser. · GBP (£)</footer>
+</main>
+<dialog id="dialog"><h2 id="form-title">Add expense</h2><form id="form"><label for="name">Expense name</label><input id="name" required maxlength="100" placeholder="e.g. Weekly groceries"><label for="amount">Amount (£)</label><input id="amount" type="number" min="0.01" max="999999999" step="0.01" required><label for="date">Date</label><input id="date" type="date" required><label for="category">Category</label><select id="category" required></select><div class="actions"><button type="button" class="secondary" id="cancel">Cancel</button><button type="submit">Save expense</button></div></form></dialog>
+<script>
+const $ = id => document.getElementById(id);
+const categories = ['Food & Dining','Transport','Shopping','Bills & Utilities','Entertainment','Education','Health','Other'];
+const today = () => {const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;};
+const money = n => new Intl.NumberFormat('en-GB',{style:'currency',currency:'GBP'}).format(n);
+const key = 'spendwise-expenses-v1';
+let expenses = [['Weekly groceries',45.5,0],['Bus pass',20,1],['Netflix subscription',10.99,4],['Electricity bill',65,3],['New trainers',55,2]].map(([name,amount,c],i)=>({id:String(i),name,amount,date:today(),category:categories[c]}));
+let editing = null;
+function storageError(){ $('storage-note').textContent='Browser storage unavailable. Changes may be temporary.'; }
+try {const saved=localStorage.getItem(key);if(saved!==null){const data=JSON.parse(saved);if(Array.isArray(data))expenses=data;}} catch(e){storageError();}
+function save(){try{localStorage.setItem(key,JSON.stringify(expenses));}catch(e){storageError();}}
+for(const c of categories){$('category').add(new Option(c,c));}
+$('filter').add(new Option('All categories',''));for(const c of categories)$('filter').add(new Option(c,c));
+function sum(items){return items.reduce((total,e)=>total+Math.round(e.amount*100),0)/100;}
+function render(){
+ $('total').textContent=money(sum(expenses));
+ $('monthly').textContent=money(sum(expenses.filter(e=>e.date.slice(0,7)===today().slice(0,7))));
+ $('count').textContent=expenses.length;
+ const query=$('search').value.toLowerCase(), category=$('filter').value, sort=$('sort').value;
+ const list=expenses.filter(e=>(e.name+' '+e.category).toLowerCase().includes(query)&&(!category||e.category===category));
+ list.sort((a,b)=>sort==='highest'?b.amount-a.amount:sort==='lowest'?a.amount-b.amount:sort==='oldest'?a.date.localeCompare(b.date):b.date.localeCompare(a.date));
+ $('rows').replaceChildren();
+ for(const e of list){
+  const row=$('rows').insertRow();
+  row.insertCell().textContent=e.name;
+  const tag=document.createElement('span');tag.className='tag';tag.textContent=e.category;row.insertCell().append(tag);
+  row.insertCell().textContent=new Date(e.date+'T12:00:00').toLocaleDateString('en-GB');
+  row.insertCell().textContent=money(e.amount);
+  const actions=row.insertCell();
+  const edit=document.createElement('button');edit.textContent='Edit';edit.className='secondary';edit.onclick=()=>openForm(e);
+  const del=document.createElement('button');del.textContent='Delete';del.className='danger';del.style.marginLeft='6px';del.onclick=()=>{if(confirm('Delete '+e.name+'?')){expenses=expenses.filter(x=>x.id!==e.id);save();render();}};
+  actions.append(edit,del);
+ }
+ if(!list.length){const cell=$('rows').insertRow().insertCell();cell.colSpan=5;cell.className='empty';cell.textContent='No expenses found.';}
+ $('summary').textContent=`Showing ${list.length} of ${expenses.length} expenses`;
+}
+function openForm(e){editing=e?e.id:null;$('form').reset();$('form-title').textContent=e?'Edit expense':'Add expense';$('name').value=e?.name||'';$('amount').value=e?.amount||'';$('date').value=e?.date||today();$('category').value=e?.category||categories[0];$('name').setCustomValidity('');$('dialog').showModal();}
+$('form').onsubmit=event=>{event.preventDefault();const name=$('name').value.trim();if(!name){$('name').setCustomValidity('Enter an expense name');$('name').reportValidity();return;}const item={id:editing??(globalThis.crypto?.randomUUID?.()||Date.now().toString()+Math.random()),name,amount:Number($('amount').value),date:$('date').value,category:$('category').value};if(editing!==null)expenses=expenses.map(e=>e.id===editing?item:e);else expenses.unshift(item);save();$('dialog').close();$('search').value='';$('filter').value='';render();};
+$('name').oninput=()=> $('name').setCustomValidity('');
+$('add').onclick=()=>openForm();$('cancel').onclick=()=> $('dialog').close();$('search').oninput=render;$('filter').onchange=render;$('sort').onchange=render;
+$('clear').onclick=()=>{if(confirm('Delete all expenses? This cannot be undone.')){expenses=[];save();render();}};
+render();
+</script>
+</body>
+</html>
