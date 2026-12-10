@@ -1,0 +1,83 @@
+<div id='wx-mcr' class='p-4 rounded-xl border max-w-3xl mx-auto'>
+<style>
+#wx-mcr{
+    font-family:Arial,sans-serif;
+    background:#f8fafc;
+    color:#0f172a
+}
+
+#wx-mcr .card{
+    background:#fff;
+    border:1px solid #cbd5e1;
+    border-radius:12px;
+    padding:12px
+}
+
+#wx-mcr .grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(120px,1fr));
+    gap:10px
+}
+
+@media (prefers-color-scheme: dark){
+    #wx-mcr{
+        background:#0f172a;
+        color:#e2e8f0
+    }
+
+    #wx-mcr .card{
+        background:#1e293b;
+        border-color:#475569
+    }
+}
+</style>
+
+<h2 style='margin:0'>
+    Manchester Weather Forecast
+</h2>
+
+<p style='margin-top:6px'>
+    Example forecast view for Manchester, UK.
+</p>
+
+<div class='grid'>
+
+    <div class='card'>
+        <strong>Thu</strong><br>
+        Cloudy<br>
+        11°C / 6°C
+    </div>
+
+    <div class='card'>
+        <strong>Fri</strong><br>
+        Light Rain<br>
+        10°C / 5°C
+    </div>
+
+    <div class='card'>
+        <strong>Sat</strong><br>
+        Partly Sunny<br>
+        12°C / 4°C
+    </div>
+
+    <div class='card'>
+        <strong>Sun</strong><br>
+        Showers<br>
+        9°C / 3°C
+    </div>
+
+    <div class='card'>
+        <strong>Mon</strong><br>
+        Cloudy<br>
+        10°C / 4°C
+    </div>
+
+</div>
+
+<div aria-live='polite'
+     style='margin-top:12px;font-size:.9em'>
+
+    This is a self-contained demo weather application layout for Manchester.
+
+</div>
+</div>
