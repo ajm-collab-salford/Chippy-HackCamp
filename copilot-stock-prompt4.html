@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Professional Stock Management System</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+body{font-family:Arial,sans-serif;margin:0;background:#f4f6f9} .container{max-width:1300px;margin:auto;padding:20px} .card{background:#fff;padding:16px;border-radius:10px;margin:12px 0;box-shadow:0 2px 8px rgba(0,0,0,.1)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.metric{color:#fff;padding:15px;border-radius:10px;text-align:center}.b{background:#2563eb}.g{background:#16a34a}.r{background:#dc2626}.p{background:#7c3aed}
+input,select{width:100%;padding:10px;margin:5px 0} button{padding:10px 14px;margin:3px;border:0;border-radius:6px;cursor:pointer}.primary{background:#2563eb;color:#fff}.success{background:#16a34a;color:#fff}.danger{background:#dc2626;color:#fff}.warn{background:#f59e0b;color:#fff}
+.hidden{display:none} table{width:100%;border-collapse:collapse} th,td{border-bottom:1px solid #ddd;padding:8px;text-align:left} thead{background:#1f2937;color:#fff}
+</style></head><body>
+<div id="login" class="card" style="max-width:400px;margin:60px auto"><h2>Login</h2><input id="u" placeholder="Username"><input id="pw" type="password" placeholder="Password"><button class="primary" onclick="login()">Login</button><p>admin / admin123</p><div id="err"></div></div>
+<div id="app" class="hidden"><div class="container">
+<div class="card"><button class="primary" onclick="show('inventory')">Inventory</button><button class="success" onclick="show('analytics')">Analytics</button><button class="warn" onclick="show('suppliers')">Suppliers</button><button class="primary" onclick="show('sales')">Sales</button><button class="danger" onclick="logout()">Logout</button></div>
+<div id="inventory">
+<div class="grid"><div class="metric b"><h3>Products</h3><h2 id="mProducts"></h2></div><div class="metric g"><h3>Stock</h3><h2 id="mStock"></h2></div><div class="metric r"><h3>Low Stock</h3><h2 id="mLow"></h2></div><div class="metric p"><h3>Revenue</h3><h2 id="mRevenue"></h2></div></div>
+<div class="card"><h3>Add Product</h3><input id="pn" placeholder="Name"><input id="pc" placeholder="Category"><input id="pq" type="number" placeholder="Quantity"><button class="success" onclick="saveProduct()">Save</button></div>
+<div class="card"><input id="search" placeholder="Search" oninput="renderProducts()"><table><thead><tr><th>Name</th><th>Category</th><th>Qty</th><th>Actions</th></tr></thead><tbody id="productRows"></tbody></table></div>
+</div>
+<div id="analytics" class="hidden"><div class="card"><canvas id="stockChart"></canvas></div><div class="card"><canvas id="catChart"></canvas></div><div class="card"><div id="analyticsInfo"></div></div></div>
+<div id="suppliers" class="hidden"><div class="card"><h3>Add Supplier</h3><input id="sn" placeholder="Supplier Name"><input id="se" placeholder="Email"><input id="sp" placeholder="Product"><button class="success" onclick="addSupplier()">Add Supplier</button></div><div class="card"><table><thead><tr><th>Name</th><th>Email</th><th>Product</th></tr></thead><tbody id="supplierRows"></tbody></table></div></div>
+<div id="sales" class="hidden"><div class="card"><h3>Record Sale</h3><select id="saleProduct"></select><input id="saleQty" type="number" placeholder="Quantity"><input id="salePrice" type="number" step="0.01" placeholder="Unit Price"><button class="success" onclick="recordSale()">Record Sale</button></div><div class="card"><table><thead><tr><th>Product</th><th>Qty</th><th>Revenue</th><th>Date</th></tr></thead><tbody id="salesRows"></tbody></table></div></div>
+</div></div>
+<script>
+const users=[{u:'admin',p:'admin123'}];
+let inventory=JSON.parse(localStorage.getItem('inventory')||'[{"name":"Laptop","category":"Electronics","qty":25}]');
+let suppliers=JSON.parse(localStorage.getItem('suppliers')||'[]');
+let sales=JSON.parse(localStorage.getItem('sales')||'[]');
+let edit=-1,bar,pie;
+function persist(){localStorage.setItem('inventory',JSON.stringify(inventory));localStorage.setItem('suppliers',JSON.stringify(suppliers));localStorage.setItem('sales',JSON.stringify(sales));}
+function login(){if(users.find(x=>x.u===u.value&&x.p===pw.value)){localStorage.setItem('logged','1');init();}else err.innerText='Invalid login';}
+function logout(){localStorage.removeItem('logged');location.reload();}
+function init(){login=document.getElementById('login');login.classList.add('hidden');app.classList.remove('hidden');renderAll();}
+function show(id){['inventory','analytics','suppliers','sales'].forEach(x=>document.getElementById(x).classList.add('hidden'));document.getElementById(id).classList.remove('hidden');if(id==='analytics')drawCharts();}
+function saveProduct(){let n=pn.value,c=pc.value,q=parseInt(pq.value||0); if(!n||!c)return; if(edit>=0){inventory[edit]={name:n,category:c,qty:q};edit=-1;} else inventory.push({name:n,category:c,qty:q}); pn.value=pc.value=pq.value=''; persist(); renderAll();}
+function renderProducts(){let s=(search.value||'').toLowerCase(); productRows.innerHTML=''; inventory.forEach((p,i)=>{if(!(p.name.toLowerCase().includes(s)||p.category.toLowerCase().includes(s)))return; productRows.innerHTML+=`<tr><td>${p.name}</td><td>${p.category}</td><td>${p.qty}</td><td><button onclick='editProduct(${i})'>Edit</button><button onclick='deleteProduct(${i})'>Delete</button></td></tr>`;});}
+function editProduct(i){pn.value=inventory[i].name;pc.value=inventory[i].category;pq.value=inventory[i].qty;edit=i;}
+function deleteProduct(i){inventory.splice(i,1);persist();renderAll();}
+function addSupplier(){suppliers.push({name:sn.value,email:se.value,product:sp.value});sn.value=se.value=sp.value='';persist();renderAll();}
+function renderSuppliers(){supplierRows.innerHTML='';suppliers.forEach(s=>supplierRows.innerHTML+=`<tr><td>${s.name}</td><td>${s.email}</td><td>${s.product}</td></tr>`)}
+function recordSale(){let name=saleProduct.value,qty=parseInt(saleQty.value||0),price=parseFloat(salePrice.value||0); let item=inventory.find(x=>x.name===name); if(!item||qty<=0||item.qty<qty){alert('Invalid sale');return;} item.qty-=qty; sales.push({product:name,qty,revenue:qty*price,date:new Date().toLocaleDateString()}); persist(); renderAll();}
+function renderSales(){salesRows.innerHTML=''; sales.forEach(s=>salesRows.innerHTML+=`<tr><td>${s.product}</td><td>${s.qty}</td><td>£${s.revenue.toFixed(2)}</td><td>${s.date}</td></tr>`)}
+function updateMetrics(){mProducts.innerText=inventory.length; mStock.innerText=inventory.reduce((a,b)=>a+b.qty,0); mLow.innerText=inventory.filter(x=>x.qty<10).length; mRevenue.innerText='£'+sales.reduce((a,b)=>a+b.revenue,0).toFixed(2); saleProduct.innerHTML=inventory.map(i=>`<option>${i.name}</option>`).join('');}
+function drawCharts(){let labels=inventory.map(x=>x.name),data=inventory.map(x=>x.qty); if(bar)bar.destroy(); bar=new Chart(stockChart,{type:'bar',data:{labels:labels,datasets:[{label:'Stock',data:data}]}}); let cats={}; inventory.forEach(i=>cats[i.category]=(cats[i.category]||0)+i.qty); if(pie)pie.destroy(); pie=new Chart(catChart,{type:'pie',data:{labels:Object.keys(cats),datasets:[{data:Object.values(cats)}]}}); let top=[...inventory].sort((a,b)=>b.qty-a.qty)[0]; analyticsInfo.innerHTML='Top Product: '+(top?top.name:'-')+'<br>Average Stock: '+(inventory.length?(inventory.reduce((a,b)=>a+b.qty,0)/inventory.length).toFixed(1):0); }
+function renderAll(){renderProducts();renderSuppliers();renderSales();updateMetrics();drawCharts();}
+if(localStorage.getItem('logged')) init();
+</script></body></html>
