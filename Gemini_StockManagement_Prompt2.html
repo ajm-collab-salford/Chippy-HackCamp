@@ -1,0 +1,598 @@
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StockFlow v2 — With User Login System</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex">
+  <!-- Login Overlay -->
+  <div id="auth-screen" class="fixed inset-0 bg-slate-900 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-8 shadow-2xl space-y-6">
+      <div class="text-center">
+        <div class="w-12 h-12 rounded-xl bg-indigo-600 text-white font-bold text-2xl flex items-center justify-center mx-auto mb-3">S</div>
+        <h2 class="text-2xl font-bold text-slate-900">Sign in to StockFlow</h2>
+        <p class="text-sm text-slate-500 mt-1">Manage your scoped product inventory</p>
+      </div>
+      <form onsubmit="handleLogin(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Full Name</label>
+          <input type="text" id="login-name" value="Alex Morgan" required class="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Email Address</label>
+          <input type="email" id="login-email" value="alex@stockflow.io" required class="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Password</label>
+          <input type="password" value="password123" required class="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm" />
+        </div>
+        <button type="submit" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-lg text-sm transition">Sign In</button>
+      </form>
+    </div>
+  </div>
+  <!-- Sidebar -->
+  <aside id="sidebar" class="w-64 bg-slate-900 text-white flex flex-col fixed inset-y-0 left-0 z-30 transform -translate-x-full md:translate-x-0 transition-transform duration-200">
+    <div class="p-6 border-b border-slate-800 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-indigo-600 flex items-center justify-center font-bold text-lg">S</div>
+        <div>
+          <h1 class="font-bold text-lg leading-tight">StockFlow</h1>
+          <p class="text-xs text-slate-400">Inventory Suite</p>
+        </div>
+      </div>
+      <button onclick="toggleSidebar()" class="md:hidden text-slate-400 hover:text-white">&times;</button>
+    </div>
+    <nav class="flex-1 p-4 space-y-1">
+      <button onclick="switchTab('dashboard')" id="nav-dashboard" class="w-full flex items-center justify-between px-4 py-3 rounded-lg bg-indigo-600 text-white font-medium text-sm transition">
+        <span>Dashboard</span>
+        <span id="badge-alerts" class="bg-rose-500 text-white text-xs px-2 py-0.5 rounded-full">0</span>
+      </button>
+      <button onclick="switchTab('inventory')" id="nav-inventory" class="w-full flex items-center justify-between px-4 py-3 rounded-lg text-slate-300 hover:bg-slate-800 font-medium text-sm transition">
+        <span>Product Inventory</span>
+        <span id="badge-skus" class="bg-slate-700 text-slate-200 text-xs px-2 py-0.5 rounded-full">0</span>
+      </button>
+    </nav>
+    <div class="p-4 border-t border-slate-800 text-xs text-slate-400 space-y-2">
+      <div class="pb-2 border-b border-slate-800">
+        <p id="user-display-name" class="text-white font-semibold">Alex Morgan</p>
+        <p id="user-display-email" class="text-slate-400 truncate">alex@stockflow.io</p>
+      </div>
+      <button onclick="signOutUser()" class="w-full py-2 px-3 rounded bg-rose-600/20 hover:bg-rose-600/30 text-rose-300 transition">Sign Out</button>
+      <button onclick="resetDemoData()" class="w-full py-2 px-3 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 transition">Reset Demo Data</button>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <div class="flex-1 md:ml-64 flex flex-col min-h-screen">
+    <header class="bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between sticky top-0 z-20">
+      <div class="flex items-center gap-3">
+        <button onclick="toggleSidebar()" class="md:hidden p-2 rounded-lg border border-slate-200 text-slate-600">&#9776;</button>
+        <h2 id="page-title" class="text-xl font-bold text-slate-800">Dashboard Overview</h2>
+      </div>
+      <div class="flex items-center gap-3">
+        <button onclick="exportCSV()" class="px-3.5 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition">Export CSV</button>
+        <button onclick="openModal()" class="px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition">+ Add Product</button>
+      </div>
+    </header>
+
+    <main class="p-6 flex-1 max-w-7xl w-full mx-auto">
+      <!-- DASHBOARD TAB -->
+      <section id="tab-dashboard" class="space-y-6">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total SKUs</p>
+            <p id="kpi-skus" class="text-2xl font-bold text-slate-900 mt-2">0</p>
+          </div>
+          <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Stock Units</p>
+            <p id="kpi-units" class="text-2xl font-bold text-slate-900 mt-2">0</p>
+          </div>
+          <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Inventory Valuation</p>
+            <p id="kpi-value" class="text-2xl font-bold text-emerald-600 mt-2">$0.00</p>
+          </div>
+          <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Low / Out of Stock</p>
+            <p id="kpi-alerts" class="text-2xl font-bold text-rose-600 mt-2">0</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div class="lg:col-span-2 bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+            <h3 class="font-semibold text-slate-800 mb-4">Valuation by Category</h3>
+            <canvas id="categoryChart" height="120"></canvas>
+          </div>
+          <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+            <h3 class="font-semibold text-slate-800 mb-4">Stock Health</h3>
+            <canvas id="healthChart" height="220"></canvas>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+            <h3 class="font-semibold text-slate-800 mb-3">Low Stock & Reorder Alerts</h3>
+            <div id="low-stock-list" class="divide-y divide-slate-100 text-sm"></div>
+          </div>
+          <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+            <h3 class="font-semibold text-slate-800 mb-3">Recent Activity Log</h3>
+            <div id="activity-list" class="divide-y divide-slate-100 text-sm max-h-72 overflow-y-auto"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- INVENTORY TAB -->
+      <section id="tab-inventory" class="hidden space-y-5">
+        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col md:flex-row gap-3 justify-between">
+          <input type="text" id="search-input" oninput="renderInventory()" placeholder="Search by product name, SKU, or supplier..." class="flex-1 px-3.5 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <div class="flex flex-wrap gap-2">
+            <select id="filter-category" onchange="renderInventory()" class="px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white">
+              <option value="ALL">All Categories</option>
+              <option value="Electronics">Electronics</option>
+              <option value="Office">Office</option>
+              <option value="Accessories">Accessories</option>
+              <option value="Furniture">Furniture</option>
+            </select>
+            <select id="filter-status" onchange="renderInventory()" class="px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white">
+              <option value="ALL">All Statuses</option>
+              <option value="IN_STOCK">In Stock</option>
+              <option value="LOW_STOCK">Low Stock</option>
+              <option value="OUT_OF_STOCK">Out of Stock</option>
+            </select>
+            <select id="sort-by" onchange="renderInventory()" class="px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white">
+              <option value="name">Sort: Name (A-Z)</option>
+              <option value="stock_asc">Stock: Low to High</option>
+              <option value="stock_desc">Stock: High to Low</option>
+              <option value="value_desc">Total Value: High to Low</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-500 font-semibold">
+                <th class="py-3.5 px-4">Product / SKU</th>
+                <th class="py-3.5 px-4">Category</th>
+                <th class="py-3.5 px-4">Supplier</th>
+                <th class="py-3.5 px-4 text-right">Unit Price</th>
+                <th class="py-3.5 px-4 text-center">Stock Quantity</th>
+                <th class="py-3.5 px-4">Status</th>
+                <th class="py-3.5 px-4 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="inventory-tbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Add/Edit Product Modal -->
+  <div id="product-modal" class="fixed inset-0 bg-slate-900/50 hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl">
+      <div class="flex justify-between items-center border-b border-slate-100 pb-3 mb-4">
+        <h3 id="modal-title" class="text-lg font-bold text-slate-900">Add New Product</h3>
+        <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600 text-xl">&times;</button>
+      </div>
+      <form id="product-form" onsubmit="saveProduct(event)" class="space-y-4">
+        <input type="hidden" id="prod-id" />
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Product Name</label>
+          <input type="text" id="prod-name" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">SKU</label>
+            <input type="text" id="prod-sku" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Category</label>
+            <select id="prod-category" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white">
+              <option value="Electronics">Electronics</option>
+              <option value="Office">Office</option>
+              <option value="Accessories">Accessories</option>
+              <option value="Furniture">Furniture</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Supplier</label>
+          <input type="text" id="prod-supplier" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" />
+        </div>
+        <div class="grid grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Price ($)</label>
+            <input type="number" step="0.01" min="0" id="prod-price" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Stock Qty</label>
+            <input type="number" min="0" id="prod-stock" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Min Alert</label>
+            <input type="number" min="0" id="prod-min" value="10" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" />
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+          <button type="button" onclick="closeModal()" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-lg">Cancel</button>
+          <button type="submit" class="px-4 py-2 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg">Save Product</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const DEFAULT_PRODUCTS = [
+      { id: '1', name: 'UltraWide Monitor 34"', sku: 'ELC-1001', category: 'Electronics', supplier: 'TechDirect', price: 449.99, stock: 18, minStock: 8 },
+      { id: '2', name: 'Ergonomic Mesh Chair', sku: 'FRN-2040', category: 'Furniture', supplier: 'WorkSpace Co', price: 289.00, stock: 6, minStock: 10 },
+      { id: '3', name: 'Mechanical Keyboard RGB', sku: 'ACC-3012', category: 'Accessories', supplier: 'KeyCraft', price: 119.50, stock: 42, minStock: 15 },
+      { id: '4', name: 'USB-C Docking Station', sku: 'ACC-3055', category: 'Accessories', supplier: 'TechDirect', price: 159.00, stock: 0, minStock: 10 },
+      { id: '5', name: 'Standing Desk Frame', sku: 'FRN-2099', category: 'Furniture', supplier: 'WorkSpace Co', price: 399.00, stock: 12, minStock: 5 },
+      { id: '6', name: 'Laser Printer Pro', sku: 'OFC-4010', category: 'Office', supplier: 'OfficeHub', price: 329.99, stock: 4, minStock: 6 }
+    ];
+
+    let products = JSON.parse(localStorage.getItem('sf_v1_products')) || [...DEFAULT_PRODUCTS];
+    let activities = JSON.parse(localStorage.getItem('sf_v1_activities')) || [
+      { text: 'Initialized StockFlow inventory database', time: new Date().toLocaleTimeString() }
+    ];
+    let catChart = null, healthChart = null;
+
+    function persist() {
+      localStorage.setItem('sf_v1_products', JSON.stringify(products));
+      localStorage.setItem('sf_v1_activities', JSON.stringify(activities));
+    }
+
+    function logActivity(text) {
+      activities.unshift({ text, time: new Date().toLocaleTimeString() });
+      if (activities.length > 25) activities.pop();
+      persist();
+    }
+
+    function toggleSidebar() {
+      document.getElementById('sidebar').classList.toggle('-translate-x-full');
+    }
+
+    function switchTab(tab) {
+      document.getElementById('tab-dashboard').classList.toggle('hidden', tab !== 'dashboard');
+      document.getElementById('tab-inventory').classList.toggle('hidden', tab !== 'inventory');
+      document.getElementById('nav-dashboard').className = tab === 'dashboard'
+        ? 'w-full flex items-center justify-between px-4 py-3 rounded-lg bg-indigo-600 text-white font-medium text-sm transition'
+        : 'w-full flex items-center justify-between px-4 py-3 rounded-lg text-slate-300 hover:bg-slate-800 font-medium text-sm transition';
+      document.getElementById('nav-inventory').className = tab === 'inventory'
+        ? 'w-full flex items-center justify-between px-4 py-3 rounded-lg bg-indigo-600 text-white font-medium text-sm transition'
+        : 'w-full flex items-center justify-between px-4 py-3 rounded-lg text-slate-300 hover:bg-slate-800 font-medium text-sm transition';
+      document.getElementById('page-title').textContent = tab === 'dashboard' ? 'Dashboard Overview' : 'Product Inventory';
+      function handleLogin(e) {
+      e.preventDefault();
+      const name = document.getElementById('login-name').value;
+      const email = document.getElementById('login-email').value;
+      localStorage.setItem('sf_user', JSON.stringify({ name, email }));
+      document.getElementById('user-display-name').textContent = name;
+      document.getElementById('user-display-email').textContent = email;
+      document.getElementById('auth-screen').classList.add('hidden');
+    }
+    function signOutUser() {
+      localStorage.removeItem('sf_user');
+      document.getElementById('auth-screen').classList.remove('hidden');
+    }
+    const savedUser = JSON.parse(localStorage.getItem('sf_user'));
+    if (savedUser) {
+      document.getElementById('user-display-name').textContent = savedUser.name;
+      document.getElementById('user-display-email').textContent = savedUser.email;
+      document.getElementById('auth-screen').classList.add('hidden');
+    }
+    refreshAll();
+    }
+
+    function getStatus(p) {
+      if (p.stock === 0) return 'OUT_OF_STOCK';
+      if (p.stock <= p.minStock) return 'LOW_STOCK';
+      return 'IN_STOCK';
+    }
+
+    function adjustStock(id, delta) {
+      const p = products.find(x => x.id === id);
+      if (!p) return;
+      p.stock = Math.max(0, p.stock + delta);
+      logActivity(`${delta > 0 ? 'Added' : 'Removed'} ${Math.abs(delta)} unit(s) for ${p.name} (Now: ${p.stock})`);
+      persist();
+      function handleLogin(e) {
+      e.preventDefault();
+      const name = document.getElementById('login-name').value;
+      const email = document.getElementById('login-email').value;
+      localStorage.setItem('sf_user', JSON.stringify({ name, email }));
+      document.getElementById('user-display-name').textContent = name;
+      document.getElementById('user-display-email').textContent = email;
+      document.getElementById('auth-screen').classList.add('hidden');
+    }
+    function signOutUser() {
+      localStorage.removeItem('sf_user');
+      document.getElementById('auth-screen').classList.remove('hidden');
+    }
+    const savedUser = JSON.parse(localStorage.getItem('sf_user'));
+    if (savedUser) {
+      document.getElementById('user-display-name').textContent = savedUser.name;
+      document.getElementById('user-display-email').textContent = savedUser.email;
+      document.getElementById('auth-screen').classList.add('hidden');
+    }
+    refreshAll();
+    }
+
+    function openModal(id = null) {
+      document.getElementById('product-form').reset();
+      document.getElementById('prod-id').value = id || '';
+      if (id) {
+        const p = products.find(x => x.id === id);
+        document.getElementById('modal-title').textContent = 'Edit Product';
+        document.getElementById('prod-name').value = p.name;
+        document.getElementById('prod-sku').value = p.sku;
+        document.getElementById('prod-category').value = p.category;
+        document.getElementById('prod-supplier').value = p.supplier;
+        document.getElementById('prod-price').value = p.price;
+        document.getElementById('prod-stock').value = p.stock;
+        document.getElementById('prod-min').value = p.minStock;
+      } else {
+        document.getElementById('modal-title').textContent = 'Add New Product';
+        document.getElementById('prod-sku').value = 'SKU-' + Math.floor(1000 + Math.random() * 9000);
+      }
+      document.getElementById('product-modal').classList.remove('hidden');
+      document.getElementById('product-modal').classList.add('flex');
+    }
+
+    function closeModal() {
+      document.getElementById('product-modal').classList.add('hidden');
+      document.getElementById('product-modal').classList.remove('flex');
+    }
+
+    function saveProduct(e) {
+      e.preventDefault();
+      const id = document.getElementById('prod-id').value;
+      const item = {
+        id: id || String(Date.now()),
+        name: document.getElementById('prod-name').value.trim(),
+        sku: document.getElementById('prod-sku').value.trim(),
+        category: document.getElementById('prod-category').value,
+        supplier: document.getElementById('prod-supplier').value.trim(),
+        price: parseFloat(document.getElementById('prod-price').value),
+        stock: parseInt(document.getElementById('prod-stock').value, 10),
+        minStock: parseInt(document.getElementById('prod-min').value, 10)
+      };
+      if (id) {
+        const idx = products.findIndex(x => x.id === id);
+        products[idx] = item;
+        logActivity(`Updated product ${item.name} (${item.sku})`);
+      } else {
+        products.unshift(item);
+        logActivity(`Added new product ${item.name} (${item.sku})`);
+      }
+      persist();
+      closeModal();
+      function handleLogin(e) {
+      e.preventDefault();
+      const name = document.getElementById('login-name').value;
+      const email = document.getElementById('login-email').value;
+      localStorage.setItem('sf_user', JSON.stringify({ name, email }));
+      document.getElementById('user-display-name').textContent = name;
+      document.getElementById('user-display-email').textContent = email;
+      document.getElementById('auth-screen').classList.add('hidden');
+    }
+    function signOutUser() {
+      localStorage.removeItem('sf_user');
+      document.getElementById('auth-screen').classList.remove('hidden');
+    }
+    const savedUser = JSON.parse(localStorage.getItem('sf_user'));
+    if (savedUser) {
+      document.getElementById('user-display-name').textContent = savedUser.name;
+      document.getElementById('user-display-email').textContent = savedUser.email;
+      document.getElementById('auth-screen').classList.add('hidden');
+    }
+    refreshAll();
+    }
+
+    function deleteProduct(id) {
+      const p = products.find(x => x.id === id);
+      if (!p || !confirm(`Delete "${p.name}" from inventory?`)) return;
+      products = products.filter(x => x.id !== id);
+      logActivity(`Deleted product ${p.name} (${p.sku})`);
+      persist();
+      function handleLogin(e) {
+      e.preventDefault();
+      const name = document.getElementById('login-name').value;
+      const email = document.getElementById('login-email').value;
+      localStorage.setItem('sf_user', JSON.stringify({ name, email }));
+      document.getElementById('user-display-name').textContent = name;
+      document.getElementById('user-display-email').textContent = email;
+      document.getElementById('auth-screen').classList.add('hidden');
+    }
+    function signOutUser() {
+      localStorage.removeItem('sf_user');
+      document.getElementById('auth-screen').classList.remove('hidden');
+    }
+    const savedUser = JSON.parse(localStorage.getItem('sf_user'));
+    if (savedUser) {
+      document.getElementById('user-display-name').textContent = savedUser.name;
+      document.getElementById('user-display-email').textContent = savedUser.email;
+      document.getElementById('auth-screen').classList.add('hidden');
+    }
+    refreshAll();
+    }
+
+    function resetDemoData() {
+      products = [...DEFAULT_PRODUCTS];
+      activities = [{ text: 'Reset inventory to default demo data', time: new Date().toLocaleTimeString() }];
+      persist();
+      function handleLogin(e) {
+      e.preventDefault();
+      const name = document.getElementById('login-name').value;
+      const email = document.getElementById('login-email').value;
+      localStorage.setItem('sf_user', JSON.stringify({ name, email }));
+      document.getElementById('user-display-name').textContent = name;
+      document.getElementById('user-display-email').textContent = email;
+      document.getElementById('auth-screen').classList.add('hidden');
+    }
+    function signOutUser() {
+      localStorage.removeItem('sf_user');
+      document.getElementById('auth-screen').classList.remove('hidden');
+    }
+    const savedUser = JSON.parse(localStorage.getItem('sf_user'));
+    if (savedUser) {
+      document.getElementById('user-display-name').textContent = savedUser.name;
+      document.getElementById('user-display-email').textContent = savedUser.email;
+      document.getElementById('auth-screen').classList.add('hidden');
+    }
+    refreshAll();
+    }
+
+    function exportCSV() {
+      const headers = ['ID,Name,SKU,Category,Supplier,Price,Stock,MinStock'];
+      const rows = products.map(p => `"${p.id}","${p.name}","${p.sku}","${p.category}","${p.supplier}",${p.price},${p.stock},${p.minStock}`);
+      const blob = new Blob([headers.concat(rows).join('\n')], { type: 'text/csv' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'stockflow_inventory.csv';
+      a.click();
+    }
+
+    function renderDashboard() {
+      const totalUnits = products.reduce((s, p) => s + p.stock, 0);
+      const totalValue = products.reduce((s, p) => s + p.stock * p.price, 0);
+      const lowItems = products.filter(p => getStatus(p) !== 'IN_STOCK');
+
+      document.getElementById('kpi-skus').textContent = products.length;
+      document.getElementById('kpi-units').textContent = totalUnits.toLocaleString();
+      document.getElementById('kpi-value').textContent = '$' + totalValue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      document.getElementById('kpi-alerts').textContent = lowItems.length;
+      document.getElementById('badge-skus').textContent = products.length;
+      document.getElementById('badge-alerts').textContent = lowItems.length;
+
+      const lowList = document.getElementById('low-stock-list');
+      lowList.innerHTML = lowItems.length ? lowItems.map(p => `
+        <div class="py-2.5 flex items-center justify-between">
+          <div>
+            <p class="font-medium text-slate-800">${p.name} <span class="text-xs text-slate-400">(${p.sku})</span></p>
+            <p class="text-xs text-rose-600">Stock: ${p.stock} / Min: ${p.minStock}</p>
+          </div>
+          <button onclick="adjustStock('${p.id}', 10)" class="px-2.5 py-1 text-xs font-medium bg-indigo-50 text-indigo-700 rounded hover:bg-indigo-100">+10 Restock</button>
+        </div>
+      `).join('') : '<p class="py-4 text-slate-400 text-center">All products are sufficiently stocked.</p>';
+
+      document.getElementById('activity-list').innerHTML = activities.map(a => `
+        <div class="py-2 flex justify-between gap-2">
+          <span class="text-slate-700">${a.text}</span>
+          <span class="text-xs text-slate-400 whitespace-nowrap">${a.time}</span>
+        </div>
+      `).join('');
+
+      const catTotals = {};
+      products.forEach(p => { catTotals[p.category] = (catTotals[p.category] || 0) + p.price * p.stock; });
+      if (catChart) catChart.destroy();
+      catChart = new Chart(document.getElementById('categoryChart'), {
+        type: 'bar',
+        data: {
+          labels: Object.keys(catTotals),
+          datasets: [{ label: 'Inventory Value ($)', data: Object.values(catTotals), backgroundColor: '#4f46e5', borderRadius: 6 }]
+        },
+        options: { responsive: true, plugins: { legend: { display: false } } }
+      });
+
+      const inCount = products.filter(p => getStatus(p) === 'IN_STOCK').length;
+      const lowCount = products.filter(p => getStatus(p) === 'LOW_STOCK').length;
+      const outCount = products.filter(p => getStatus(p) === 'OUT_OF_STOCK').length;
+      if (healthChart) healthChart.destroy();
+      healthChart = new Chart(document.getElementById('healthChart'), {
+        type: 'doughnut',
+        data: {
+          labels: ['In Stock', 'Low Stock', 'Out of Stock'],
+          datasets: [{ data: [inCount, lowCount, outCount], backgroundColor: ['#10b981', '#f59e0b', '#ef4444'] }]
+        }
+      });
+    }
+
+    function renderInventory() {
+      const q = document.getElementById('search-input').value.toLowerCase();
+      const cat = document.getElementById('filter-category').value;
+      const status = document.getElementById('filter-status').value;
+      const sort = document.getElementById('sort-by').value;
+
+      let filtered = products.filter(p => {
+        const matchQ = p.name.toLowerCase().includes(q) || p.sku.toLowerCase().includes(q) || p.supplier.toLowerCase().includes(q);
+        const matchCat = cat === 'ALL' || p.category === cat;
+        const matchStatus = status === 'ALL' || getStatus(p) === status;
+        return matchQ && matchCat && matchStatus;
+      });
+
+      filtered.sort((a, b) => {
+        if (sort === 'stock_asc') return a.stock - b.stock;
+        if (sort === 'stock_desc') return b.stock - a.stock;
+        if (sort === 'value_desc') return (b.stock * b.price) - (a.stock * a.price);
+        return a.name.localeCompare(b.name);
+      });
+
+      const tbody = document.getElementById('inventory-tbody');
+      tbody.innerHTML = filtered.length ? filtered.map(p => {
+        const st = getStatus(p);
+        const badge = st === 'IN_STOCK'
+          ? '<span class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800">In Stock</span>'
+          : st === 'LOW_STOCK'
+          ? '<span class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800">Low Stock</span>'
+          : '<span class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-rose-100 text-rose-800">Out of Stock</span>';
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="py-3 px-4">
+              <div class="font-medium text-slate-900">${p.name}</div>
+              <div class="text-xs text-slate-400">${p.sku}</div>
+            </td>
+            <td class="py-3 px-4 text-slate-600">${p.category}</td>
+            <td class="py-3 px-4 text-slate-600">${p.supplier}</td>
+            <td class="py-3 px-4 text-right font-medium">$${p.price.toFixed(2)}</td>
+            <td class="py-3 px-4">
+              <div class="flex items-center justify-center gap-2">
+                <button onclick="adjustStock('${p.id}', -1)" class="w-6 h-6 rounded bg-slate-200 hover:bg-slate-300 font-bold">-</button>
+                <span class="w-8 text-center font-semibold">${p.stock}</span>
+                <button onclick="adjustStock('${p.id}', 1)" class="w-6 h-6 rounded bg-slate-200 hover:bg-slate-300 font-bold">+</button>
+              </div>
+            </td>
+            <td class="py-3 px-4">${badge}</td>
+            <td class="py-3 px-4 text-right space-x-2">
+              <button onclick="openModal('${p.id}')" class="text-indigo-600 hover:underline font-medium">Edit</button>
+              <button onclick="deleteProduct('${p.id}')" class="text-rose-600 hover:underline font-medium">Delete</button>
+            </td>
+          </tr>
+        `;
+      }).join('') : '<tr><td colspan="7" class="py-8 text-center text-slate-400">No products match your search criteria.</td></tr>';
+    }
+
+    function refreshAll() {
+      renderDashboard();
+      renderInventory();
+    }
+
+    function handleLogin(e) {
+      e.preventDefault();
+      const name = document.getElementById('login-name').value;
+      const email = document.getElementById('login-email').value;
+      localStorage.setItem('sf_user', JSON.stringify({ name, email }));
+      document.getElementById('user-display-name').textContent = name;
+      document.getElementById('user-display-email').textContent = email;
+      document.getElementById('auth-screen').classList.add('hidden');
+    }
+    function signOutUser() {
+      localStorage.removeItem('sf_user');
+      document.getElementById('auth-screen').classList.remove('hidden');
+    }
+    const savedUser = JSON.parse(localStorage.getItem('sf_user'));
+    if (savedUser) {
+      document.getElementById('user-display-name').textContent = savedUser.name;
+      document.getElementById('user-display-email').textContent = savedUser.email;
+      document.getElementById('auth-screen').classList.add('hidden');
+    }
+    refreshAll();
+  </script>
+</body>
+</html>
