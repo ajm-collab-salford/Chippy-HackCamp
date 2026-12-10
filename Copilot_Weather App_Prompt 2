@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Manchester Weather Forecast</title>
+
+<style>
+body{
+    margin:20px;
+    font-family:Arial,sans-serif;
+}
+
+#mcr-weather-app{
+    max-width:900px;
+    margin:auto;
+    padding:16px;
+    border:1px solid #cbd5e1;
+    border-radius:12px;
+    background:#f8fafc;
+    color:#0f172a;
+}
+
+.card{
+    background:#fff;
+    border:1px solid #cbd5e1;
+    border-radius:12px;
+    padding:12px;
+}
+
+.grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(130px,1fr));
+    gap:10px;
+}
+
+button{
+    padding:8px 12px;
+    border:none;
+    border-radius:8px;
+    background:#2563eb;
+    color:white;
+    cursor:pointer;
+}
+
+button:hover{
+    background:#1d4ed8;
+}
+
+.hidden{
+    display:none;
+}
+
+.details{
+    margin-top:12px;
+}
+
+@media (prefers-color-scheme: dark){
+
+    body{
+        background:#020617;
+    }
+
+    #mcr-weather-app{
+        background:#0f172a;
+        color:#e2e8f0;
+    }
+
+    .card{
+        background:#1e293b;
+        border-color:#475569;
+    }
+}
+</style>
+</head>
+<body>
+
+<div id="mcr-weather-app">
+
+<h2 style="margin:0">
+Manchester Weather Forecast
+</h2>
+
+<p>
+View a short forecast or expand to see a detailed 14-day outlook.
+</p>
+
+<div class="grid">
+
+<div class="card">
+<strong>Today</strong><br>
+Cloudy<br>
+11°C / 6°C
+</div>
+
+<div class="card">
+<strong>Tomorrow</strong><br>
+Light Rain<br>
+10°C / 5°C
+</div>
+
+<div class="card">
+<strong>Fri</strong><br>
+Partly Sunny<br>
+12°C / 4°C
+</div>
+
+<div class="card">
+<strong>Sat</strong><br>
+Showers<br>
+9°C / 3°C
+</div>
+
+<div class="card">
+<strong>Sun</strong><br>
+Cloudy<br>
+10°C / 4°C
+</div>
+
+</div>
+
+<div style="margin-top:12px">
+    <button id="toggleBtn">
+        Show 14-Day Forecast
+    </button>
+</div>
+
+<div id="longForecast" class="details hidden" aria-live="polite">
+
+<h3>Extended Forecast</h3>
+
+<div class="grid">
+
+<div class="card">
+<strong>Day 6</strong><br>
+Sunny Intervals<br>
+11°C / 5°C
+</div>
+
+<div class="card">
+<strong>Day 7</strong><br>
+Rain<br>
+8°C / 3°C
+</div>
+
+<div class="card">
+<strong>Day 8</strong><br>
+Cloudy<br>
+9°C / 4°C
+</div>
+
+<div class="card">
+<strong>Day 9</strong><br>
+Partly Sunny<br>
+12°C / 5°C
+</div>
+
+<div class="card">
+<strong>Day 10</strong><br>
+Light Rain<br>
+10°C / 6°C
+</div>
+
+<div class="card">
+<strong>Day 11</strong><br>
+Cloudy<br>
+9°C / 5°C
+</div>
+
+<div class="card">
+<strong>Day 12</strong><br>
+Sunny<br>
+13°C / 6°C
+</div>
+
+<div class="card">
+<strong>Day 13</strong><br>
+Showers<br>
+10°C / 4°C
+</div>
+
+<div class="card">
+<strong>Day 14</strong><br>
+Partly Sunny<br>
+12°C / 5°C
+</div>
+
+</div>
+</div>
+
+</div>
+
+<script>
+(function(){
+
+    const btn = document.getElementById("toggleBtn");
+    const panel = document.getElementById("longForecast");
+
+    let open = false;
+
+    btn.addEventListener("click", function(){
+
+        open = !open;
+
+        panel.classList.toggle("hidden", !open);
+
+        btn.textContent = open
+            ? "Hide Extended Forecast"
+            : "Show 14-Day Forecast";
+
+    });
+
+})();
+</script>
+
+</body>
+</html>
