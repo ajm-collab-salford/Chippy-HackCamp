@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UK Weather Forecast</title>
+
+<style>
+body{
+    margin:20px;
+    font-family:Arial,sans-serif;
+    background:#f8fafc;
+}
+
+#uk-weather-app{
+    max-width:1100px;
+    margin:auto;
+    padding:16px;
+    border:1px solid #cbd5e1;
+    border-radius:12px;
+    background:#f8fafc;
+    color:#0f172a;
+}
+
+.favourites{
+    margin-bottom:20px;
+    padding:15px;
+    border:1px solid #cbd5e1;
+    border-radius:12px;
+    background:white;
+}
+
+.favourite-chip{
+    margin:4px;
+    padding:8px 12px;
+    border:none;
+    border-radius:20px;
+    background:#f59e0b;
+    color:white;
+    cursor:pointer;
+}
+
+.remove-chip{
+    margin-left:4px;
+    background:#dc2626;
+}
+
+.controls{
+    display:flex;
+    gap:12px;
+    align-items:center;
+    flex-wrap:wrap;
+    margin-bottom:12px;
+}
+
+select,
+button{
+    padding:8px 12px;
+    border-radius:8px;
+}
+
+select{
+    border:1px solid #cbd5e1;
+}
+
+button{
+    background:#2563eb;
+    border:none;
+    color:white;
+    cursor:pointer;
+}
+
+button:hover{
+    background:#1d4ed8;
+}
+
+.grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(140px,1fr));
+    gap:10px;
+}
+
+.card{
+    background:white;
+    border:1px solid #cbd5e1;
+    border-radius:12px;
+    padding:12px;
+}
+
+.hidden{
+    display:none;
+}
+
+@media (prefers-color-scheme: dark){
+
+    body{
+        background:#020617;
+    }
+
+    #uk-weather-app{
+        background:#0f172a;
+        color:#e2e8f0;
+    }
+
+    .card,
+    .favourites{
+        background:#1e293b;
+        border-color:#475569;
+    }
+
+    select{
+        background:#1e293b;
+        color:#e2e8f0;
+        border-color:#475569;
+    }
+}
+</style>
+</head>
+<body>
+
+<div id="uk-weather-app">
+
+<div class="favourites">
+
+<h3>Favourite Locations</h3>
+
+<div id="favouriteCities"></div>
+
+<button id="saveFavouriteBtn">
+⭐ Add Current City
+</button>
+
+</div>
+
+<h2 style="margin-top:0">
+UK Weather Forecast
+</h2>
+
+<div class="controls">
+
+<label for="city">
+<strong>Select City:</strong>
+</label>
+
+<select id="city">
+<option>Manchester</option>
+<option>London</option>
+<option>Edinburgh</option>
+<option>Birmingham</option>
+<option>Cardiff</option>
+<option>Belfast</option>
+<option>Leeds</option>
+<option>Glasgow</option>
+<option>Liverpool</option>
+<option>Newcastle</option>
+</select>
+
+<button type="button" id="toggleBtn">
+Show 14-Day Forecast
+</button>
+
+</div>
+
+<h3 id="cityTitle">Manchester</h3>
+
+<div id="shortForecast" class="grid"></div>
+
+<div id="extended" class="hidden" style="margin-top:14px">
+
+<h3>Extended Forecast</h3>
+
+<div id="longForecast" class="grid"></div>
+
+</div>
+
+</div>
+
+<script>
+
+const STORAGE_KEY = "weather-favourites";
+
+const data = {
+
+Manchester:[
+'Cloudy 11°/6°',
+'Rain 10°/5°',
+'Sunny Intervals 12°/4°',
+'Showers 9°/3°',
+'Cloudy 10°/4°'
+],
+
+London:[
+'Sunny 15°/8°',
+'Partly Cloudy 16°/9°',
+'Sunny 17°/10°',
+'Cloudy 14°/8°',
+'Showers 13°/7°'
+],
+
+Edinburgh:[
+'Cloudy 9°/3°',
+'Rain 8°/2°',
+'Windy 8°/2°',
+'Sunny 10°/3°',
+'Cloudy 9°/4°'
+],
+
+Birmingham:[
+'Cloudy 12°/5°',
+'Rain 11°/5°',
+'Sunny 13°/6°',
+'Partly Cloudy 12°/5°',
+'Cloudy 11°/4°'
+],
+
+Cardiff:[
+'Showers 11°/6°',
+'Rain 10°/5°',
+'Cloudy 12°/6°',
+'Sunny 13°/7°',
+'Showers 12°/6°'
+],
+
+Belfast:[
+'Rain 9°/4°',
+'Cloudy 10°/4°',
+'Sunny 11°/5°',
+'Showers 9°/4°',
+'Cloudy 10°/5°'
+],
+
+Leeds:[
+'Cloudy 11°/5°',
+'Rain 10°/4°',
+'Sunny Intervals 12°/5°',
+'Cloudy 11°/4°',
+'Showers 10°/4°'
+],
+
+Glasgow:[
+'Rain 8°/3°',
+'Cloudy 9°/3°',
+'Windy 8°/2°',
+'Sunny 10°/4°',
+'Showers 9°/3°'
+],
+
+Liverpool:[
+'Cloudy 11°/6°',
+'Rain 10°/5°',
+'Sunny 12°/5°',
+'Showers 11°/5°',
+'Cloudy 10°/4°'
+],
+
+Newcastle:[
+'Cloudy 10°/4°',
+'Rain 9°/3°',
+'Sunny 11°/4°',
+'Windy 9°/3°',
+'Cloudy 10°/4°'
+]
+
+};
+
+const citySelect = document.getElementById('city');
+const title = document.getElementById('cityTitle');
+const shortContainer = document.getElementById('shortForecast');
+const longContainer = document.getElementById('longForecast');
+
+function renderForecast(){
+
+    const city = citySelect.value;
+
+    title.textContent = city;
+
+    shortContainer.innerHTML = '';
+    longContainer.innerHTML = '';
+
+    const labels = [
+        'Today',
+        'Tomorrow',
+        'Day 3',
+        'Day 4',
+        'Day 5'
+    ];
+
+    labels.forEach((label,index)=>{
+
+        const card = document.createElement('div');
+
+        card.className = 'card';
+
+        card.innerHTML =
+            '<strong>' + label + '</strong><br>' +
+            data[city][index];
+
+        shortContainer.appendChild(card);
+
+    });
+
+    for(let i=6;i<=14;i++){
+
+        const card = document.createElement('div');
+
+        card.className='card';
+
+        card.innerHTML=
+            '<strong>Day '+i+'</strong><br>' +
+            data[city][(i-1)%5];
+
+        longContainer.appendChild(card);
+    }
+}
+
+function getFavourites(){
+
+    return JSON.parse(
+        localStorage.getItem(STORAGE_KEY) || '[]'
+    );
+}
+
+function saveFavourites(list){
+
+    localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify(list)
+    );
+}
+
+function renderFavourites(){
+
+    const container =
+        document.getElementById('favouriteCities');
+
+    container.innerHTML = '';
+
+    getFavourites().forEach(city=>{
+
+        const wrapper =
+            document.createElement('span');
+
+        const button =
+            document.createElement('button');
+
+        button.className =
+            'favourite-chip';
+
+        button.textContent = city;
+
+        button.onclick = ()=>{
+
+            citySelect.value = city;
+
+            renderForecast();
+        };
+
+        const remove =
+            document.createElement('button');
+
+        remove.className =
+            'favourite-chip remove-chip';
+
+        remove.textContent = '×';
+
+        remove.onclick = ()=>{
+
+            const updated =
+                getFavourites()
+                .filter(c=>c!==city);
+
+            saveFavourites(updated);
+
+            renderFavourites();
+        };
+
+        wrapper.appendChild(button);
+        wrapper.appendChild(remove);
+
+        container.appendChild(wrapper);
+
+    });
+}
+
+document
+.getElementById('saveFavouriteBtn')
+.addEventListener('click',()=>{
+
+    const city =
+        citySelect.value;
+
+    const favourites =
+        getFavourites();
+
+    if(!favourites.includes(city)){
+
+        favourites.push(city);
+
+        saveFavourites(favourites);
+
+        renderFavourites();
+    }
+});
+
+citySelect.addEventListener(
+    'change',
+    renderForecast
+);
+
+let open=false;
+
+document
+.getElementById('toggleBtn')
+.addEventListener('click',()=>{
+
+    open=!open;
+
+    document
+    .getElementById('extended')
+    .classList.toggle(
+        'hidden',
+        !open
+    );
+
+    document
+    .getElementById('toggleBtn')
+    .textContent =
+        open
+        ? 'Hide Extended Forecast'
+        : 'Show 14-Day Forecast';
+});
+
+renderForecast();
+renderFavourites();
+
+</script>
+
+</body>
+</html>
