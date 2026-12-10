@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Manchester Weather Forecast</title>
+<style>
+:root{--bg:#eef3f8;--card:#fff;--text:#1b2733;--muted:#5d6b7a;--accent:#2f6fb5;--bar:#9fc3e8;--line:#d9e2ec;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10171f;--card:#19232e;--text:#e8eef4;--muted:#9aa9b8;--accent:#6aa6e6;--bar:#3a6a9e;--line:#2a3846;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#10171f;--card:#19232e;--text:#e8eef4;--muted:#9aa9b8;--accent:#6aa6e6;--bar:#3a6a9e;--line:#2a3846;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.4}
+main{max-width:640px;margin:0 auto;padding:20px 16px 32px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px}
+h1{font-size:1.3rem;margin:0}
+.sub{color:var(--muted);font-size:.85rem}
+.toggle{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:var(--card)}
+.toggle button{border:0;background:none;color:var(--muted);padding:6px 12px;font:inherit;cursor:pointer}
+.toggle button.on{background:var(--accent);color:#fff}
+.now{background:var(--card);border-radius:16px;padding:24px;margin:18px 0;text-align:center;border:1px solid var(--line)}
+.now .icon{font-size:3.5rem}
+.now .temp{font-size:3.2rem;font-weight:700}
+.now .cond{color:var(--muted)}
+.list{background:var(--card);border-radius:16px;border:1px solid var(--line);overflow:hidden}
+.row{display:grid;grid-template-columns:5.5rem 2rem 3.5rem 1fr 3.5rem;align-items:center;gap:8px;padding:12px 14px;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.day{font-weight:600}.date{display:block;font-weight:400;font-size:.75rem;color:var(--muted)}
+.rain{font-size:.8rem;color:var(--accent)}
+.lo{color:var(--muted);text-align:right}
+.track{height:6px;border-radius:3px;background:var(--line);position:relative}
+.fill{position:absolute;top:0;bottom:0;border-radius:3px;background:var(--bar)}
+.hi{font-weight:600}
+footer{margin-top:14px;font-size:.75rem;color:var(--muted);text-align:center}
+@media (max-width:420px){.row{grid-template-columns:4.5rem 1.6rem 3rem 1fr 3rem;gap:6px;padding:10px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div><h1>Manchester</h1><div class="sub">8-day forecast · UK</div></div>
+<div class="toggle" role="group" aria-label="Units"><button id="c" class="on">°C</button><button id="f">°F</button></div>
+</header>
+<section class="now" aria-live="polite">
+<div class="icon" id="nIcon"></div>
+<div class="temp" id="nTemp"></div>
+<div class="cond" id="nCond"></div>
+</section>
+<section class="list" id="list"></section>
+<footer>Forecast snapshot taken 2 December 2026. Reopen with Claude for a fresh update.</footer>
+</main>
+<script>
+var NOW={t:48.8,text:"Mostly cloudy",c:"cloudy"};
+var DAYS=[
+["2026-12-02","Wed",48.9,35.7,15,"cloudy"],["2026-12-03","Thu",45.6,34.0,0,"clear"],
+["2026-12-04","Fri",49.5,45.4,15,"cloudy"],["2026-12-05","Sat",49.9,46.1,15,"cloudy"],
+["2026-12-06","Sun",48.7,43.9,10,"cloudy"],["2026-12-07","Mon",46.0,41.3,15,"cloudy"],
+["2026-12-08","Tue",46.2,41.2,15,"cloudy"],["2026-12-09","Wed",49.1,45.2,15,"cloudy"]];
+var ICON={cloudy:"☁️",clear:"☀️"};
+var unit="C";
+function conv(f){return Math.round(unit==="C"?(f-32)*5/9:f)}
+function render(){
+  document.getElementById("nIcon").textContent=ICON[NOW.c]||"🌥️";
+  document.getElementById("nTemp").textContent=conv(NOW.t)+"°"+unit;
+  document.getElementById("nCond").textContent=NOW.text;
+  var min=Math.min.apply(null,DAYS.map(function(d){return d[3]})),max=Math.max.apply(null,DAYS.map(function(d){return d[2]})),span=max-min;
+  document.getElementById("list").innerHTML=DAYS.map(function(d,i){
+    var l=(d[3]-min)/span*100,w=(d[2]-d[3])/span*100;
+    var dt=new Date(d[0]+"T12:00:00").toLocaleDateString("en-GB",{day:"numeric",month:"short"});
+    return '<div class="row"><div class="day">'+(i===0?"Today":d[1])+'<span class="date">'+dt+'</span></div>'+
+    '<div>'+(ICON[d[5]]||"🌥️")+'</div><div class="lo">'+conv(d[3])+'°</div>'+
+    '<div class="track"><div class="fill" style="left:'+l+'%;width:'+Math.max(w,6)+'%"></div></div>'+
+    '<div><span class="hi">'+conv(d[2])+'°</span><div class="rain">💧'+d[4]+'%</div></div></div>';
+  }).join("");
+  document.getElementById("c").className=unit==="C"?"on":"";
+  document.getElementById("f").className=unit==="F"?"on":"";
+}
+document.getElementById("c").onclick=function(){unit="C";render()};
+document.getElementById("f").onclick=function(){unit="F";render()};
+render();
+</script>
+</body>
+</html>
