@@ -1,0 +1,24 @@
+<h2>Budget Management</h2>
+
+<form id="budgetForm">
+    <input
+        type="number"
+        id="monthlyBudget"
+        placeholder="Monthly Budget (£)"
+        min="0"
+        required>
+
+    <select id="budgetCategory">
+        <option value="Overall">Overall Budget</option>
+        <option>Food</option>
+        <option>Transport</option>
+        <option>Shopping</option>
+        <option>Bills</option>
+        <option>Entertainment</option>
+        <option>Other</option>
+    </select>
+
+    <button type="submit">Save Budget</button>
+</form>
+
+<div id="budgetDisplay"></div>
